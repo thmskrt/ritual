@@ -1,0 +1,35 @@
+/* per-habit levels: each row is a small metal card in its level's finish; level = segmented strokes */
+.t-row{padding:5px 0}
+.t-row .rin,.t-row.lift .rin,.t-row.settle .rin{margin:0 16px;border-radius:18px;padding:0 10px 0 14px;min-height:78px;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),var(--lvbg,#111113);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.6),0 0 0 1px var(--lvedge,#222226),0 12px 24px -16px #000}
+.t-row.lift .rin{box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 0 1px var(--lvedge,#222226),0 22px 40px -14px #000}
+.t-row .rin::after{display:none}
+.t-row .rbg{inset:5px 16px;border-radius:18px}
+.t-row .ico{background:rgba(0,0,0,.35);box-shadow:inset 0 1px 1px rgba(0,0,0,.6),0 .6px 0 rgba(255,255,255,.06)}
+.t-row .meta{flex-wrap:wrap;row-gap:4px}
+
+.lv{display:inline-flex;align-items:center;gap:3px}
+.lv i{display:block;width:9px;height:3px;border-radius:2px;background:rgba(0,0,0,.55);box-shadow:inset 0 1px 0 rgba(0,0,0,.6),0 .6px 0 rgba(255,255,255,.09);transition:background .35s}
+.lv i.on{background:var(--lva,#dcd9d1);box-shadow:0 0 0 .5px rgba(0,0,0,.4)}
+.lv-risk{color:#e8b36a;font-size:12px;font-weight:500}
+.lv-lg{gap:5px;margin-top:10px}
+.lv-lg i{flex:1;width:auto;height:4px}
+
+.lvp{display:flex;align-items:center;gap:16px;margin:6px 0 18px;padding:16px;border-radius:20px;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),var(--lvbg);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px var(--lvedge)}
+.lvp-e{flex:none;width:72px;height:72px;border-radius:18px;display:grid;place-items:center;background:rgba(0,0,0,.35);box-shadow:inset 0 1px 1px rgba(0,0,0,.6),0 .6px 0 rgba(255,255,255,.07)}
+.lvp-t{flex:1;display:grid;gap:2px}
+.lvp-k{color:var(--lva);font-size:13px;font-weight:500}
+.lvp-t b{font-size:24px;font-weight:600;line-height:1.15}
+.lvp-s{color:#b5b2aa;font-size:14px}
+
+.lv-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lv-opt{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 10px;border-radius:14px;background:#1a1a1d;color:#bdbab2;font-size:14px;font-weight:500;transition:background .2s,color .2s,transform .15s}
+.lv-opt:active{transform:scale(.96)}
+.lv-opt[aria-checked=true]{background:#232327;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--lc)}
+.hx-lh{color:var(--dim);font-weight:400}
+/* sheet: the save button sits at the end of the form, nothing hides behind it */
+.hx-foot{position:static!important;background:none!important;margin-top:20px!important;padding:0 0 calc(var(--sab,0px) + 8px)!important;box-shadow:none!important}
+.hx-foot::before,.hx-foot::after{display:none!important}

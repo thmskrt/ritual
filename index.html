@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ritual</title>
+<meta name="claude:search" content="Ritual ist ein Habit-Tracker im Stil einer nativen Smartphone-App. Man hakt tägliche Gewohnheiten ab, sieht Serien, Wochenfortschritt und einen Verlauf als Kachelraster. Schwarzes Dark-Mode-Design mit einer gebürsteten Metallkarte als Fortschrittsanzeige, ähnlich einer Premium-Kreditkarte. Auch bekannt als Gewohnheitstracker, Streak-Tracker oder Routine-App.">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ritual">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>/* launch moment (disabled: in headless Chromium it delayed first paint to ~1s; see NOTES-shell.md).
+   To re-enable: once per session, never under reduced motion, add class 'launch' to <html>. */
+var RITUAL_LAUNCH=false;
+(function(){var d=document.documentElement;try{if(RITUAL_LAUNCH&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('ritual.launched')){sessionStorage.setItem('ritual.launched','1');d.classList.add('launch')}}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>html,body{background:#000}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/card.css">
+<link rel="stylesheet" href="css/today.css">
+<link rel="stylesheet" href="css/history.css">
+<link rel="stylesheet" href="css/settings.css">
+<link rel="stylesheet" href="css/levels.css">
+</head>
+<body>
+<div class="launch" id="launch" aria-hidden="true"><span class="wm" data-t="Ritual">Ritual</span></div>
+<div class="app" id="app">
+  <main class="stage" id="stage">
+    <section class="view" id="v-today" role="tabpanel" aria-labelledby="tab-today"></section>
+    <section class="view" id="v-hist" role="tabpanel" aria-labelledby="tab-hist" hidden></section>
+    <section class="view" id="v-set" role="tabpanel" aria-labelledby="tab-set" hidden></section>
+  </main>
+  <div class="tabs" role="tablist" id="tabs" aria-label="Bereiche"></div>
+</div>
+<div class="sw" id="sw" hidden><div class="scrim" id="scrim"></div><section class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"><button type="button" class="gz" id="gz" aria-label="Schließen"><span class="grab"></span></button><div id="sb"></div></section></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"><span class="ti" id="toast-i"></span><p id="toast-t"></p><button type="button" id="toast-b" hidden>Rückgängig</button><i class="tbar" id="toast-bar" aria-hidden="true"></i></div>
+<script src="js/core.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/card.js"></script>
+<script src="js/today.js"></script>
+<script src="js/history.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/boot.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+</body>
+</html>
