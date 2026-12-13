@@ -362,18 +362,31 @@ ol { padding: 0; list-style: none; }
 .card .card-texture { background-image: var(--tex-brushed); opacity: 0.08; }
 .card[data-finish='matte'] .card-texture { background-image: var(--tex-matte); opacity: 0.12; }
 
-/* The mirror. A polished slab gives back the light around it: large fields
-   of light with crisp edges and deep dark between (drawn in js/card.js) on a
-   field larger than the card. It slides as the card tilts (a mirror turns
-   its reflection through twice the angle) and as the page scrolls past.
-   Light and dark run almost from white to black, which is what reads as
-   mirror rather than satin. */
+/* The mirror. Chrome shows no picture, only the world's two halves: the
+   bright sky, brightest just above the horizon, a sharp horizon, and the dark
+   ground falling away beneath it. That one sharp edge, gliding faster than the
+   card turns, is what the eye reads as a mirror; a fixed pattern would only
+   read as stains. The field is three times the card each way, so it can run
+   across it as the card tilts and as the page scrolls. */
 .card-metal {
-  --mx: calc(60% - (var(--lx) - 0.3) * 70% + var(--scroll, 0) * 0.05%);
-  --my: calc(70% - (var(--ly) - 0.2) * 60% - var(--scroll, 0) * 0.1%);
-  background: var(--room) var(--mx) var(--my) / 175% auto no-repeat, #2a2a2d;
-  /* metal gives back about four fifths of the light, a little harder */
-  filter: brightness(0.8) contrast(0.84) saturate(0.9);
+  --mx: calc(50% - (var(--lx) - 0.3) * 42%);
+  --my: calc(53% + (var(--ly) - 0.2) * 46% + var(--scroll, 0) * 0.035%);
+  background:
+    linear-gradient(166deg,
+      #2c2d31 0%,
+      #55575b 22%,
+      #8e9094 36%,
+      #c9cacd 44%,
+      #e6e7e9 47.6%,
+      #2b2c2f 48%,
+      #18181b 53%,
+      #232427 62%,
+      #47484c 78%,
+      #2a2b2e 100%)
+    var(--mx) var(--my) / 300% 300% no-repeat,
+    #232427;
+  /* metal gives back about four fifths of the light */
+  filter: brightness(0.86) contrast(0.88) saturate(0.9);
   opacity: var(--mirror, 1);
 }
 /* the metal tints its reflection with its own colour: blue for sapphire,

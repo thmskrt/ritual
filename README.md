@@ -149,9 +149,9 @@ bestimmt, ist ein Bruchteil von π:
 | Deckkraft | 1/π, 1/π², 1/π³ | ruhige Ebenen, Haarlinien |
 | Schrift | 13 px · (√(π/2))ⁿ | Größenstufen |
 
-- **Die Karte:** poliertes Metall, spiegelnd wie Chrom unter Studiolicht: große helle
-  Flächen mit scharfen Kanten, tiefes Dunkel dazwischen, nichts Erkennbares darin. Die
-  Spiegelung wandert beim Neigen und beim Scrollen. Jede Stufe färbt den Spiegel in
+- **Die Karte:** poliertes Metall, spiegelnd wie Chrom: oben heller Himmel, ein
+  scharfer Horizont, darunter dunkler Grund, sonst nichts. Der Horizont gleitet beim
+  Neigen und beim Scrollen schneller über die Karte, als sie sich dreht. Jede Stufe färbt den Spiegel in
   ihrem Metall: bläulich bei Saphir, rötlich bei Rubin, golden bei Onyx. Schrift und
   Gravur sind scharf aufgedruckt.
 - **Bewegen:** Die Karte lässt sich greifen und neigen, höchstens um 15°; zur Grenze
