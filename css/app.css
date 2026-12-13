@@ -99,13 +99,22 @@ body {
   font-size: 15px;
   line-height: 1.5;
   color: var(--text);
-  background:
-    radial-gradient(110% 55% at 50% -12%, var(--tint) 0%, transparent 62%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* the room's breath of colour, painted once on its own fixed layer rather
+   than as a fixed background, which iOS repaints on every scrolled frame */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: 60vh;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(110% 92% at 50% -20%, var(--tint) 0%, transparent 62%);
 }
 
 button, input { font: inherit; color: inherit; }
@@ -311,7 +320,10 @@ ol { padding: 0; list-style: none; }
   aspect-ratio: 1.586;
   color: var(--ink);
   text-align: left;
-  transform-style: preserve-3d;
+  border-radius: 3.7% / 5.9%;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.6),
+    0 calc(22px + var(--lift, 0) * 400px) calc(44px + var(--lift, 0) * 500px) -22px rgba(0, 0, 0, 0.95);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -330,14 +342,10 @@ ol { padding: 0; list-style: none; }
   container-type: inline-size;
   overflow: hidden;
   isolation: isolate;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.6),
-    0 1px 1px rgba(0, 0, 0, 0.6),
-    0 calc(26px + var(--lift, 0) * 520px) calc(50px + var(--lift, 0) * 640px) -22px rgba(0, 0, 0, 0.95);
+  /* Safari drops rounded clipping on tilted layers with blend modes; an
+     explicit clip path keeps the corners round */
+  clip-path: inset(0 round 3.7% / 5.9%);
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
 }
 .card-face > * { position: absolute; inset: 0; pointer-events: none; }
 
@@ -702,8 +710,8 @@ ol { padding: 0; list-style: none; }
 /* ── Turndown note, status, risk ──────────────────────────────────────── */
 
 .note {
-  height: 26px;
-  margin-top: 16px;
+  height: 24px;
+  margin-top: 10px;
   text-align: center;
   font-size: 15px;
   font-weight: 500;
@@ -716,151 +724,104 @@ ol { padding: 0; list-style: none; }
 }
 .note.is-on { opacity: 1; transform: none; }
 
-/* The way to the next card: a panel of glass over the colour of the card
-   you hold, with the next card's name, the days left in large figures and
-   a bar of days that shades into the next card's colour. */
+/* The way to the next card, in one line and a bar: the next card's colour
+   and name, the days left, and a bar of days that shades from the colour of
+   the card you hold into the next one. */
 .status {
-  position: relative;
-  isolation: isolate;
   display: grid;
-  gap: var(--u);
+  gap: 10px;
   width: 100%;
   margin-top: var(--u);
-  padding: calc(var(--u) + 2px) var(--u) var(--u);
-  border: 1px solid color-mix(in srgb, var(--now-ink, var(--accent)) 22%, var(--line));
+  padding: 11px 12px 12px 14px;
+  border: 1px solid var(--line);
   border-radius: var(--r3);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012) 62%),
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--next-a, #222) 70%, transparent), transparent 70%),
-    linear-gradient(160deg, color-mix(in srgb, var(--now-a, #1a1a1d) 80%, transparent), color-mix(in srgb, var(--now-b, #111) 60%, transparent));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 40px -28px #000;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--next-a, #1a1a1d) 55%, transparent), transparent 80%);
   text-align: left;
-  transition: border-color 0.6s;
+  transition: border-color 0.4s;
 }
-.status:hover { border-color: color-mix(in srgb, var(--now-ink, var(--accent)) 40%, var(--line)); }
+.status:hover { border-color: var(--line-2); }
 
-.status-head {
+.status-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 9px;
+  min-width: 0;
 }
-.status-head .label { color: color-mix(in srgb, var(--now-ink) 70%, var(--text-3)); }
+.status-next {
+  font-family: var(--wide);
+  font-stretch: 125%;
+  font-size: 11px;
+  font-weight: 640;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--next-ink, var(--text));
+  white-space: nowrap;
+}
+.status-left {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t0);
+  color: var(--text-2);
+}
+.status-left b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.status-left b.odo { vertical-align: baseline; height: 1.2em; line-height: 1.2em; }
+.status.is-close .status-left { color: var(--next-ink); }
 
-/* a plain, legible button, not a whisper */
 .status-more {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 30px;
-  padding: 0 8px 0 13px;
+  gap: 2px;
+  flex: none;
+  margin-left: auto;
+  height: 26px;
+  padding: 0 5px 0 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  font-size: var(--t0);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 12px;
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
   transition: background-color 0.3s;
 }
-.status:hover .status-more { background: rgba(255, 255, 255, 0.14); }
+.status:hover .status-more { background: rgba(255, 255, 255, 0.13); }
 .status-more svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
-.status-main {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: -2px;
-}
-.status-next {
-  min-width: 0;
-  font-family: var(--wide);
-  font-stretch: 125%;
-  font-size: var(--t2);
-  font-weight: 640;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--next-ink, var(--text));
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.status-left {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  flex: none;
-  font-size: var(--t0);
-  color: var(--text-2);
-}
-.status-left b {
-  font-family: var(--display);
-  font-size: var(--t4);
-  font-weight: 300;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-}
-.status-left .odo { height: 1.12em; line-height: 1.12em; }
 
 /* one segment per day; on the long stretches one per week */
 .status-bar {
   display: flex;
   gap: 3px;
-  height: 10px;
+  height: 4px;
 }
 .status-bar.is-weeks { gap: 2px; }
 .status-bar i {
   position: relative;
   flex: 1;
   overflow: hidden;
-  border-radius: 1.6px;
+  border-radius: 1px;
   background: rgba(255, 255, 255, 0.08);
 }
 .status-bar i::after {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 55%),
-    color-mix(in oklab, var(--next-ink) var(--mix, 0%), var(--now-ink));
+  background: color-mix(in oklab, var(--next-ink) var(--mix, 0%), var(--now-ink));
   transform: scaleX(var(--f, 0));
   transform-origin: left center;
   transition: transform var(--d-smooth) var(--ease-smooth) calc(var(--i, 0) * 31.4ms);
 }
 .status.is-close .status-bar i:last-child { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--next-ink) 60%, transparent); }
 
-.status-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  font-size: var(--t0);
-  color: var(--text-2);
-}
-.status-now {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--wide);
-  font-stretch: 125%;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--now-ink);
-}
-.status.is-close #status-text { color: var(--next-ink); }
+.tone-next { --now-a: var(--next-a); --now-b: var(--next-b); --now-ink: var(--next-ink); }
 
 /* a swatch of a card's own colour: its lacquer, rimmed in its metal */
 .tone-dot {
@@ -925,8 +886,6 @@ ol { padding: 0; list-style: none; }
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
 }
 .today-count {
   display: inline-flex;
@@ -945,24 +904,40 @@ ol { padding: 0; list-style: none; }
   initial-value: 0%;
 }
 
+/* Each ritual sits on a panel in the colours of its own tier's card: the
+   card's lacquer, a breath of glass lit from above, rimmed in its metal. */
+.rituals {
+  display: grid;
+  gap: 8px;
+  margin-top: var(--u);
+}
 .ritual {
   --hink: var(--text-3);
+  --ta: #202124;
+  --tb: #131416;
   position: relative;
   isolation: isolate;
+  overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 20px;
-  padding: 19px 0 17px;
-  border-bottom: 1px solid var(--line);
+  column-gap: 16px;
+  padding: 14px 13px 13px 16px;
+  border-radius: var(--r3);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 46%),
+    linear-gradient(152deg, var(--ta), var(--tb));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--hink) 20%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--hink) 22%, transparent);
 }
 
 .ritual::before {
   content: '';
   position: absolute;
-  inset: 0 -12px;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(circle at calc(var(--ox, 100%) + 12px) var(--oy, 50%),
+  background: radial-gradient(circle at var(--ox, 100%) var(--oy, 50%),
     color-mix(in srgb, var(--hink) 18%, transparent) 0%,
     color-mix(in srgb, var(--hink) 5%, transparent) calc(var(--flood) * 0.55),
     transparent var(--flood));
@@ -1056,7 +1031,7 @@ ol { padding: 0; list-style: none; }
   min-width: 0;
 }
 
-/* the ritual's own card tier, in that card's colours */
+/* the ritual's tier, set into its panel like an engraved plate */
 .tier-tag {
   display: inline-flex;
   align-items: center;
@@ -1064,12 +1039,10 @@ ol { padding: 0; list-style: none; }
   height: 22px;
   padding: 0 10px 0 7px;
   border-radius: 999px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 60%),
-    linear-gradient(152deg, color-mix(in oklab, var(--ta), white 6%), var(--tb));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hink) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.24);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hink) 30%, transparent);
 }
-.ritual[data-tier='0'] .tier-tag { background: none; box-shadow: inset 0 0 0 1px var(--line-2); }
+.ritual[data-tier='0'] .tier-tag { box-shadow: inset 0 0 0 1px var(--line-2); }
 .ritual-tier {
   font-size: 9.5px;
   font-weight: 600;
@@ -1180,9 +1153,10 @@ ol { padding: 0; list-style: none; }
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 19px 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
+  margin-top: 8px;
+  padding: 15px 16px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r3);
   background: none;
   font-size: 15px;
   color: var(--text-2);
@@ -1388,7 +1362,7 @@ ol { padding: 0; list-style: none; }
   border-bottom: 1px solid var(--line);
 }
 .ladder li:first-child { border-top: 1px solid var(--line); }
-.ladder .card-face { box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 18px -10px #000; }
+.ladder .card { box-shadow: 0 8px 18px -10px #000; }
 .ladder li.is-locked .card { opacity: 0.62; }
 .ladder-name {
   display: flex;
@@ -1863,9 +1837,8 @@ button {
     pointer-events: none;
     z-index: 2;
   }
-  .status { margin-top: 10px; gap: 10px; padding: 12px; }
+  .status { margin-top: 10px; }
   .risk { margin-top: 12px; padding: 10px 13px; }
   .today { margin-top: 16px; }
-  .today-head { padding-bottom: 10px; }
-  .ritual { padding: 14px 0 13px; }
+  .ritual { padding: 12px 12px 11px 14px; }
 }

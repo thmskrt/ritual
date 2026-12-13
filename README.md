@@ -115,11 +115,11 @@ Metall, Prägung und Mechanik.
 - **Die Karte lädt sich auf:** Der Fortschritt des Tages läuft als Gravurlinie um den
   Kartenrand. Ist sie geschlossen, hebt sich die Karte ein Stück und das Licht läuft
   einmal über sie. Ist sie gerade nicht zu sehen, meldet die Leiste oben den Tag.
-- **Stufenleiste:** Unter der Karte steht die nächste Stufe mit den verbleibenden Tagen
-  in großen Ziffern und einer Leiste aus Tagen (auf langen Strecken aus Wochen), die von
-  der Farbe der eigenen Karte in die der nächsten übergeht.
-- **Rituale:** Jedes Ritual trägt seine Stufe als Plakette in den Farben der Karte
-  dieser Stufe.
+- **Stufenleiste:** Unter der Karte, in einer Zeile: die nächste Stufe in ihrer Farbe,
+  die verbleibenden Tage und eine schmale Leiste aus Tagen (auf langen Strecken aus
+  Wochen), die von der Farbe der eigenen Karte in die der nächsten übergeht.
+- **Rituale:** Jedes Ritual liegt auf einer Fläche in den Farben der Karte seiner
+  eigenen Stufe und trägt den Namen der Stufe als Plakette.
 - **Spannung:** Droht eine Serie zu fallen, läuft ein Countdown bis Mitternacht mit
   Sekunden. Rückt die nächste Stufe auf drei Tage heran, nimmt die Leiste ihre Farbe an.
 - **App-Gefühl:** Blätter lassen sich nach unten wegwischen, Zahlen zählen hoch, und auf
@@ -147,15 +147,14 @@ bestimmt, ist ein Bruchteil von π:
 | Deckkraft | 1/π, 1/π², 1/π³ | ruhige Ebenen, Haarlinien |
 | Schrift | 13 px · (√(π/2))ⁿ | Größenstufen |
 | Glas | π/2 | so viel weiter wandert der Glanz auf dem Glas als auf dem Metall |
-| Lichtdrift | 4π s und 6π s | Perioden, in denen das Licht über die ruhende Karte zieht |
 
 - **Die Karte:** Metall unter Glas. Das Metall trägt ein breites Lichtband, das Glas
   darüber eine scharfe Spiegelung, die weiter wandert; dadurch wirkt die Oberfläche
   tief. Die Gravur blitzt, wo das Licht steht, und die gefräste Kante wird heller, je
   weiter die Karte geneigt ist.
-- **Bewegen:** Die Karte lässt sich greifen und neigen, höchstens um 35°. Ab etwa zwei
-  Dritteln davon gibt sie nach wie ein Gummiband. Losgelassen schwingt sie mit dem
-  Schwung des Fingers zurück. Liegt sie unberührt, zieht das Licht langsam über sie.
+- **Bewegen:** Die Karte lässt sich greifen und neigen, höchstens um 15°; zur Grenze
+  hin gibt sie nach wie ein Gummiband. Losgelassen schwingt sie mit dem Schwung des
+  Fingers zurück. Unberührt liegt sie still und kostet keine Rechenzeit.
 - **Aufstieg:** Der Rand der alten Karte lädt sich auf, dann dreht sie sich dem Licht
   zu. Im Moment, in dem sie es fängt, ist sie die neue Karte, und ihre Farbe füllt
   den Raum.

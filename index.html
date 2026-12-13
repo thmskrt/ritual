@@ -46,19 +46,13 @@
         <div class="note" id="note" aria-live="polite"></div>
 
         <button class="status" id="open-status" type="button" aria-haspopup="dialog">
-          <span class="status-head">
-            <span class="label" id="status-kicker">Nächste Stufe</span>
+          <span class="status-row">
+            <i class="tone-dot tone-next"></i>
+            <span class="status-next" id="status-next"></span>
+            <span class="status-left" id="status-text"><b id="status-left"></b> <span id="status-unit"></span></span>
             <span class="status-more">Alle Stufen<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></span>
           </span>
-          <span class="status-main">
-            <span class="status-next" id="status-next"></span>
-            <span class="status-left"><b id="status-left"></b><span id="status-unit"></span></span>
-          </span>
           <span class="status-bar" id="status-bar" aria-hidden="true"></span>
-          <span class="status-foot">
-            <span class="status-now"><i class="tone-dot"></i><span id="status-now"></span></span>
-            <span id="status-text"></span>
-          </span>
         </button>
 
         <p class="risk" id="risk" hidden></p>
