@@ -1209,3 +1209,99 @@ svg {
 button {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* ── App shell ────────────────────────────────────────────────────────────
+   The page itself never scrolls. Header, greeting and card stay put like
+   the chrome of a native app; only the list of rituals scrolls inside its
+   own pane, and only when it is longer than the space it has. */
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+.app:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.top { flex: none; }
+
+.layout {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.stage { flex: none; }
+
+.today {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: 26px;
+}
+
+.today-head { flex: none; }
+
+.today-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  /* rows fade out at the edges instead of being cut off */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 36px), transparent 100%);
+}
+.today-scroll::-webkit-scrollbar { display: none; }
+
+.note { margin-top: 10px; }
+
+@media (min-width: 960px) {
+  .layout {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    padding-bottom: 0;
+  }
+  .stage { position: static; align-self: start; }
+  .today { margin-top: 104px; }
+}
+
+.top { width: 100%; }
+
+/* Short phones (iPhone SE, mini): tighter chrome so the list keeps room. */
+@media (max-height: 760px) and (max-width: 959px) {
+  .top { height: calc(52px + env(safe-area-inset-top)); }
+  .stage { position: relative; padding-top: 4px; }
+  .greeting { font-size: 25px; }
+  .briefing { display: none; }
+  .card-wrap { margin-top: 14px; }
+  .note {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    height: auto;
+    padding: 12px 0;
+    background: var(--bg);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .status { margin-top: 10px; }
+  .status-text { margin-top: 8px; }
+  .risk { margin-top: 12px; padding: 10px 13px; }
+  .today { margin-top: 16px; }
+  .today-head { padding-bottom: 10px; }
+  .ritual { padding: 14px 0 13px; }
+}
