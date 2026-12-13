@@ -797,3 +797,9 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('contextmenu', (e) => {
   if (!e.target.closest('input, textarea')) e.preventDefault();
 });
+
+// Navigation bar: transparent at rest, solid once content scrolls beneath it.
+const topBar = $('.top');
+const onScroll = () => topBar.classList.toggle('is-scrolled', window.scrollY > 4);
+window.addEventListener('scroll', onScroll, { passive: true });
+onScroll();
