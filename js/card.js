@@ -104,6 +104,15 @@ function chipSVG(kind) {
 
 // ── Card ──────────────────────────────────────────────────────────────────
 
+// The card outline as one path, starting at the top-left and running
+// clockwise, in a 1000 × 630.5 box (ISO card ratio) with the card's radius.
+const EDGE = (() => {
+  const w = 1000, h = 630.5, r = 37, i = 2.5;
+  const x0 = i, y0 = i, x1 = w - i, y1 = h - i;
+  return `M${x0 + r} ${y0}H${x1 - r}A${r} ${r} 0 0 1 ${x1} ${y0 + r}V${y1 - r}A${r} ${r} 0 0 1 ${x1 - r} ${y1}`
+    + `H${x0 + r}A${r} ${r} 0 0 1 ${x0} ${y1 - r}V${y0 + r}A${r} ${r} 0 0 1 ${x0 + r} ${y0}Z`;
+})();
+
 export function createCard(root, { interactive = true } = {}) {
   root.classList.add('card');
   root.innerHTML = `
@@ -124,7 +133,10 @@ export function createCard(root, { interactive = true } = {}) {
       <span class="card-since"><small>Mitglied seit</small><span class="card-since-v"></span></span>
     </div>
     <div class="card-sheen"></div>
-    <div class="card-sweep"></div>`;
+    <div class="card-sweep"></div>
+    <svg class="card-charge" viewBox="0 0 1000 630.5" preserveAspectRatio="none" aria-hidden="true">
+      <path pathLength="1" d="${EDGE}"/>
+    </svg>`;
 
   const q = (s) => root.querySelector(s);
   const els = {
@@ -166,6 +178,15 @@ export function createCard(root, { interactive = true } = {}) {
     );
   }
 
+  // Today's progress, engraved around the edge of the card. 0 hides it,
+  // 1 closes the loop.
+  const edge = root.querySelector('.card-charge path');
+  function charge(p) {
+    const v = Math.max(0, Math.min(1, p));
+    edge.style.strokeDashoffset = String(1 - v);
+    root.classList.toggle('is-charged', v >= 1);
+  }
+
   function sweep() {
     root.classList.remove('is-sweeping');
     void root.offsetWidth;
@@ -175,31 +196,90 @@ export function createCard(root, { interactive = true } = {}) {
   if (interactive) attachTilt(root);
 
   root.setAttribute('role', 'img');
-  return { el: root, update, setTier, sweep };
+  charge(0);
+  return { el: root, update, setTier, sweep, charge };
 }
 
-// Pointer tilt with a specular highlight that follows the light source.
+// Tilt with a specular highlight that follows the light source: by pointer,
+// and on phones by how the device is held, like a card in a wallet app.
+const tiltCards = new Set();
+let motionOn = false;
+let motionTarget = null;
+let motionFrame = 0;
+let base = null;
+
+function setTilt(card, x, y) {
+  card.style.setProperty('--rx', `${(0.5 - y) * 14}deg`);
+  card.style.setProperty('--ry', `${(x - 0.5) * 18}deg`);
+  card.style.setProperty('--mx', `${x * 100}%`);
+  card.style.setProperty('--my', `${y * 100}%`);
+}
+
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+
+function onOrientation(e) {
+  if (e.beta == null || e.gamma == null) return;
+  // the neutral position drifts towards how the phone is being held, so the
+  // card reacts to movement rather than to posture
+  if (!base) base = { b: e.beta, g: e.gamma };
+  base.b += (e.beta - base.b) * 0.015;
+  base.g += (e.gamma - base.g) * 0.015;
+  motionTarget = { x: clamp01(0.5 + (e.gamma - base.g) / 36), y: clamp01(0.5 + (e.beta - base.b) / 36) };
+  if (!motionFrame) {
+    motionFrame = requestAnimationFrame(() => {
+      motionFrame = 0;
+      for (const card of tiltCards) {
+        if (!card.isConnected) { tiltCards.delete(card); continue; }
+        if (card.classList.contains('is-tilting')) continue;
+        card.classList.add('is-moving');
+        setTilt(card, motionTarget.x, motionTarget.y);
+      }
+    });
+  }
+}
+
+function startMotion() {
+  if (motionOn || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  motionOn = true;
+  window.addEventListener('deviceorientation', onOrientation);
+}
+
+// Android reports orientation freely. iOS asks first, and only in answer to a
+// tap, so main.js calls this from one.
+export function requestMotion() {
+  if (motionOn || typeof DeviceOrientationEvent === 'undefined') return;
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+    DeviceOrientationEvent.requestPermission()
+      .then((r) => { if (r === 'granted') startMotion(); })
+      .catch(() => {});
+  } else {
+    startMotion();
+  }
+}
+
+if (typeof DeviceOrientationEvent !== 'undefined'
+  && typeof DeviceOrientationEvent.requestPermission !== 'function'
+  && matchMedia('(pointer: coarse)').matches) {
+  startMotion();
+}
+
 function attachTilt(card) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0;
   let target = null;
+  tiltCards.add(card);
 
   const apply = () => {
     frame = 0;
-    if (!target) return;
-    const { x, y } = target;
-    card.style.setProperty('--rx', `${(0.5 - y) * 14}deg`);
-    card.style.setProperty('--ry', `${(x - 0.5) * 18}deg`);
-    card.style.setProperty('--mx', `${x * 100}%`);
-    card.style.setProperty('--my', `${y * 100}%`);
+    if (target) setTilt(card, target.x, target.y);
   };
 
   card.addEventListener('pointermove', (e) => {
     if (reduce.matches) return;
     const r = card.getBoundingClientRect();
     target = {
-      x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
-      y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
+      x: clamp01((e.clientX - r.left) / r.width),
+      y: clamp01((e.clientY - r.top) / r.height),
     };
     card.classList.add('is-tilting');
     if (!frame) frame = requestAnimationFrame(apply);
@@ -208,8 +288,8 @@ function attachTilt(card) {
   const reset = () => {
     target = null;
     card.classList.remove('is-tilting');
-    card.style.setProperty('--rx', '0deg');
-    card.style.setProperty('--ry', '0deg');
+    if (motionOn && motionTarget) return;
+    setTilt(card, 0.5, 0.5);
     card.style.setProperty('--mx', '30%');
     card.style.setProperty('--my', '20%');
   };
