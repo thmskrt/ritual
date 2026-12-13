@@ -88,6 +88,7 @@ function render() {
   const snap = snapshot();
   const tier = TIERS[snap.card.tier];
   root.style.setProperty('--accent', tier.ink);
+  root.style.setProperty('--tint', tier.base[0]);
 
   $('#today-date').textContent = formatLong(today);
   $('#today-date').dateTime = today;
@@ -330,7 +331,7 @@ function ceremony(c) {
 
     kicker.textContent = habit ? 'Auszeichnung' : 'Status-Upgrade';
     title.textContent = to.name;
-    sub.textContent = habit ? `${habit.name} · ${days(c.count)} in Folge` : `${days(c.count)} in Folge`;
+    sub.textContent = habit ? `${habit.name} · ${days(c.count)} in Folge` : `${to.tone} · ${days(c.count)} in Folge`;
     sub.className = 'label ceremony-sub';
     line.textContent = to.line;
     ok.textContent = habit ? 'Weiter' : 'Karte entgegennehmen';
@@ -450,12 +451,17 @@ function renderLadder() {
     li.className = status;
     li.innerHTML = `<div></div><div>
       <div class="ladder-name"><span></span><span class="label"></span></div>
+      <p class="ladder-tone"><i></i><span></span></p>
       <p class="ladder-line"></p>
       <p class="label ladder-state"></p></div>`;
     const mini = createCard(li.firstElementChild, { interactive: false });
     mini.update({ tier: i, name: state.profile.name, since: memberSince(state.profile.since), streak: t.days });
     li.querySelector('.ladder-name span').textContent = t.name;
     li.querySelector('.ladder-name .label').textContent = t.label;
+    li.querySelector('.ladder-tone span').textContent = t.tone;
+    li.style.setProperty('--tone-ink', t.ink);
+    li.style.setProperty('--tone-a', t.base[0]);
+    li.style.setProperty('--tone-b', t.base[1]);
     li.querySelector('.ladder-line').textContent = t.line;
     li.querySelector('.ladder-state').textContent =
       status === 'is-current' ? 'Ihre Stufe' : status === 'is-reached' ? 'Erreicht' : `Noch ${days(t.days - c.count)}`;

@@ -82,7 +82,8 @@ export const TEXTURES = {
 const CHIP = {
   graphite: ['#6d7076', '#3e4045', '#8a8d92'],
   silver: ['#d9dce0', '#8e9399', '#f2f3f5'],
-  platinum: ['#e9e7e2', '#a3a19c', '#faf9f6'],
+  titanium: ['#d8d2c7', '#8a8479', '#efebe4'],
+  rose: ['#e8bfab', '#9b6754', '#f7ded2'],
   gold: ['#e3c27f', '#9a7434', '#f6e2b0'],
 };
 
