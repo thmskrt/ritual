@@ -1,7 +1,7 @@
 # Ritual
 
 Ein Habit-Tracker mit Statuskarte. Wer seine Rituale Tag für Tag hält, steigt auf:
-von der matten Guest-Karte bis zur gold gravierten Presidential-Karte nach einem Jahr
+von der matten Graphit-Karte bis zur gold gravierten Onyx-Karte nach einem Jahr
 ohne Unterbrechung. Jedes Ritual sammelt zusätzlich eigene Stufen und hat seine eigene Karte.
 
 Reines HTML/CSS/JavaScript, keine Abhängigkeiten, kein Build-Schritt. Alle Daten
@@ -11,13 +11,13 @@ bleiben im Browser (localStorage). Installierbar als App (PWA) und offline nutzb
 
 | Stufe        | Serie     | Farbe            | Karte                                          |
 | ------------ | --------- | ---------------- | ---------------------------------------------- |
-| Guest        | Start     | Graphit          | matt, Gravur nur blind geprägt                 |
-| Reserve      | 7 Tage    | Nachtblau        | Silbergravur, erster Guilloche-Ring            |
-| Suite        | 14 Tage   | Petrol           | gebürstet, zweiter Ring                        |
-| Penthouse    | 1 Monat   | Titan            | Titan, Rahmenlinie, dritter Ring               |
-| Ambassador   | 3 Monate  | Bordeaux         | Roségold-Gravur, vierter Ring                  |
-| Sovereign    | 6 Monate  | Smaragd          | Champagner-Gold, Doppelrahmen, Goldchip        |
-| Presidential | 1 Jahr    | Schwarz und Gold | schwarzer Lack, volle Goldrosette (Maximum)    |
+| Graphit      | Start     | Graphit          | matt, Gravur nur blind geprägt                 |
+| Saphir       | 7 Tage    | Nachtblau        | Silbergravur, erster Guilloche-Ring            |
+| Turmalin     | 14 Tage   | Petrol           | gebürstet, zweiter Ring                        |
+| Platin       | 1 Monat   | Titan            | Titan, Rahmenlinie, dritter Ring               |
+| Rubin        | 3 Monate  | Bordeaux         | Roségold-Gravur, vierter Ring                  |
+| Smaragd      | 6 Monate  | Smaragd          | Champagner-Gold, Doppelrahmen, Goldchip        |
+| Onyx         | 1 Jahr    | Schwarz und Gold | schwarzer Lack, volle Goldrosette (Maximum)    |
 
 Jede Farbe ist nur ein Hauch: ein dunkler Lack, in dem der Ton erst im Licht sichtbar wird.
 Die Akzentfarbe der gesamten Oberfläche und ein leichter Schein am oberen Rand folgen der
@@ -118,8 +118,10 @@ Metall, Prägung und Mechanik.
 - **Stufenleiste:** Unter der Karte, in einer Zeile: die nächste Stufe in ihrer Farbe,
   die verbleibenden Tage und eine schmale Leiste aus Tagen (auf langen Strecken aus
   Wochen), die von der Farbe der eigenen Karte in die der nächsten übergeht.
-- **Rituale:** Jedes Ritual liegt auf einer Fläche in den Farben der Karte seiner
-  eigenen Stufe und trägt den Namen der Stufe als Plakette.
+- **Rituale:** Jedes Ritual liegt auf einem Band in der Farbe der Karte seiner eigenen
+  Stufe, das nach rechts ausläuft; Haarlinien trennen die Rituale.
+- **Statusstufen:** Oben die eigene Karte, darunter jede Stufe als Band in ihrer Farbe
+  mit Tagen, Name und Stand. Ein Tipp auf eine Stufe zeigt deren Karte.
 - **Spannung:** Droht eine Serie zu fallen, läuft ein Countdown bis Mitternacht mit
   Sekunden. Rückt die nächste Stufe auf drei Tage heran, nimmt die Leiste ihre Farbe an.
 - **App-Gefühl:** Blätter lassen sich nach unten wegwischen, Zahlen zählen hoch, und auf
@@ -146,12 +148,11 @@ bestimmt, ist ein Bruchteil von π:
 | Radien | π px, 2π px, 4π px | Ecken |
 | Deckkraft | 1/π, 1/π², 1/π³ | ruhige Ebenen, Haarlinien |
 | Schrift | 13 px · (√(π/2))ⁿ | Größenstufen |
-| Glas | π/2 | so viel weiter wandert der Glanz auf dem Glas als auf dem Metall |
 
-- **Die Karte:** Metall unter Glas. Das Metall trägt ein breites Lichtband, das Glas
-  darüber eine scharfe Spiegelung, die weiter wandert; dadurch wirkt die Oberfläche
-  tief. Die Gravur blitzt, wo das Licht steht, und die gefräste Kante wird heller, je
-  weiter die Karte geneigt ist.
+- **Die Karte:** Metall unter Glas, ohne Streifen und Zierlicht. Das Metall nimmt ein
+  einziges weiches Licht auf, das mit der Neigung wandert; das Glas darüber ist oben
+  einen Hauch heller. Die Gravur blitzt, wo das Licht steht, und die gefräste Kante
+  wird heller, je weiter die Karte geneigt ist.
 - **Bewegen:** Die Karte lässt sich greifen und neigen, höchstens um 15°; zur Grenze
   hin gibt sie nach wie ein Gummiband. Losgelassen schwingt sie mit dem Schwung des
   Fingers zurück. Unberührt liegt sie still und kostet keine Rechenzeit.

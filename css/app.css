@@ -296,10 +296,10 @@ ol { padding: 0; list-style: none; }
 .greeting {
   font-family: var(--wide);
   font-stretch: 125%;
-  font-size: var(--t3);
-  line-height: 1.12;
-  font-weight: 640;
-  letter-spacing: -0.01em;
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 620;
+  letter-spacing: 0;
   text-wrap: balance;
 }
 
@@ -366,51 +366,25 @@ ol { padding: 0; list-style: none; }
   opacity: 0.4;
   mix-blend-mode: soft-light;
 }
-.card[data-finish='titanium'] .card-body {
-  background:
-    linear-gradient(118deg, transparent 18%, rgba(255, 255, 255, 0.07) 36%, transparent 52%, rgba(255, 255, 255, 0.035) 72%, transparent 88%),
-    linear-gradient(152deg, var(--base-a) 0%, var(--base-b) 100%);
-}
 
-/* The metal: broad reflections of the room, tinted by the metal's own colour,
-   that slide across the surface as the card turns against the light. */
+/* The metal: one broad, soft reflection of the room, tinted by the metal's
+   own colour, that drifts across the surface as the card tilts. No streaks,
+   no lines: just the way a polished slab takes the light. */
 .card-metal {
-  --m: color-mix(in oklab, var(--ink), white 46%);
-  --lb: calc(var(--lx) * 100% + var(--ly) * 30%);
+  --m: color-mix(in oklab, var(--ink), white 40%);
   background:
-    linear-gradient(112deg,
-      transparent calc(var(--lb) - 48%),
-      color-mix(in srgb, var(--m) 12%, transparent) calc(var(--lb) - 31%),
-      color-mix(in srgb, var(--m) 40%, transparent) calc(var(--lb) - 9%),
-      color-mix(in srgb, var(--m) 64%, transparent) var(--lb),
-      color-mix(in srgb, var(--m) 26%, transparent) calc(var(--lb) + 6%),
-      transparent calc(var(--lb) + 19%),
-      color-mix(in srgb, var(--m) 18%, transparent) calc(var(--lb) + 33%),
-      transparent calc(var(--lb) + 48%));
+    radial-gradient(120% 150% at calc(var(--lx) * 100%) calc(var(--ly) * 100%),
+      color-mix(in srgb, var(--m) 55%, transparent) 0%,
+      color-mix(in srgb, var(--m) 22%, transparent) 34%,
+      transparent 68%),
+    linear-gradient(180deg, color-mix(in srgb, var(--m) 10%, transparent), transparent 50%, rgba(0, 0, 0, 0.25));
   mix-blend-mode: screen;
-  opacity: var(--shine, 0.42);
+  opacity: var(--shine, 0.5);
 }
-/* brushed metal draws its highlight out across the grain */
-.card-metal::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(130% 9% at calc(var(--lx) * 100%) calc(var(--ly) * 100%),
-    color-mix(in srgb, var(--m) 55%, transparent), transparent 72%);
-  opacity: var(--streak, 0);
-}
-.card[data-finish='matte'] .card-metal { --shine: 0.5; --streak: 0.4; }
-.card[data-finish='brushed'] .card-metal { --shine: 0.78; --streak: 1; }
-.card[data-finish='titanium'] .card-metal { --shine: 0.9; --streak: 1; }
-.card[data-finish='lacquer'] .card-metal { --shine: 0.76; }
-/* lacquer: a clear coat with one crisp line of reflected light */
-.card[data-finish='lacquer'] .card-metal::after {
-  background: linear-gradient(112deg,
-    transparent calc(var(--lb) - 3.2%),
-    rgba(255, 255, 255, 0.5) calc(var(--lb) - 2.4%),
-    transparent calc(var(--lb) - 1.4%));
-  opacity: 0.8;
-}
+.card[data-finish='matte'] .card-metal { --shine: 0.42; }
+.card[data-finish='brushed'] .card-metal { --shine: 0.62; }
+.card[data-finish='titanium'] .card-metal { --shine: 0.72; }
+.card[data-finish='lacquer'] .card-metal { --shine: 0.6; }
 
 .card-rosette {
   inset: auto;
@@ -576,43 +550,21 @@ ol { padding: 0; list-style: none; }
 }
 
 .card-sheen {
-  background:
-    radial-gradient(14% 22% at calc(var(--lx) * 100%) calc(var(--ly) * 100%), rgba(255, 255, 255, 0.42), transparent 72%),
-    radial-gradient(46% 64% at calc(var(--lx) * 100%) calc(var(--ly) * 100%),
-      rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.16) 45%, transparent 72%);
+  background: radial-gradient(60% 80% at calc(var(--lx) * 100%) calc(var(--ly) * 100%),
+    rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.12) 50%, transparent 75%);
   mix-blend-mode: overlay;
-  opacity: 1;
+  opacity: 0.9;
 }
 
-/* The glass: a clear coat over the metal. It is lit from above, so it is
-   faintly brighter at the top edge, and it carries a crisp reflection of a
-   window: two hard parallel lines of light that travel π/2 times as far as
-   the metal's own band, which is what makes the surface look deep. */
+/* The glass: a clear coat over the metal, a touch brighter towards the top
+   where the light falls on it, and a little deeper at the bottom. */
 .card-glass {
-  --g: calc(var(--gl, 0.34) * 100%);
-  background:
-    linear-gradient(116deg,
-      transparent calc(var(--g) - 16%),
-      rgba(255, 255, 255, 0.05) calc(var(--g) - 7%),
-      rgba(255, 255, 255, 0.22) calc(var(--g) - 1.2%),
-      rgba(255, 255, 255, 0.5) var(--g),
-      rgba(255, 255, 255, 0.2) calc(var(--g) + 1.4%),
-      rgba(255, 255, 255, 0.04) calc(var(--g) + 4%),
-      transparent calc(var(--g) + 7%),
-      transparent calc(var(--g) + 10%),
-      rgba(255, 255, 255, 0.16) calc(var(--g) + 11%),
-      transparent calc(var(--g) + 12.6%)),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.025) 32%, transparent 52%, rgba(0, 0, 0, 0.18) 100%);
-  mix-blend-mode: screen;
-  opacity: calc(0.62 + var(--turn, 0) * 0.38);
-}
-.card[data-finish='matte'] .card-glass { opacity: calc(0.42 + var(--turn, 0) * 0.3); }
-.card[data-finish='lacquer'] .card-sheen {
-  background:
-    radial-gradient(16% 24% at calc(var(--lx) * 100%) calc(var(--ly) * 100%), rgba(255, 255, 255, 0.55), transparent 70%),
-    radial-gradient(60% 80% at calc(var(--lx) * 100%) calc(var(--ly) * 100%), rgba(255, 255, 255, 0.16), transparent 70%);
-  mix-blend-mode: screen;
-  opacity: 0.6;
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.035) 30%,
+    transparent 55%,
+    rgba(0, 0, 0, 0.16) 100%);
+  opacity: calc(0.8 + var(--turn, 0) * 0.2);
 }
 
 /* the milled edge: bright where it faces the light, a faint return opposite,
@@ -649,25 +601,7 @@ ol { padding: 0; list-style: none; }
 }
 .card.is-charged .card-charge path { opacity: 0.8; }
 
-.card-sweep {
-  inset: -10% -60%;
-  background: linear-gradient(104deg,
-    transparent 38%,
-    color-mix(in srgb, var(--ink) 30%, transparent) 47%,
-    rgba(255, 255, 255, 0.32) 50%,
-    color-mix(in srgb, var(--ink) 30%, transparent) 53%,
-    transparent 62%);
-  mix-blend-mode: screen;
-  opacity: 0;
-  transform: translateX(-60%);
-}
-.card.is-sweeping .card-sweep { animation: sweep var(--d-slow) var(--ease-slow); }
-
-@keyframes sweep {
-  0% { opacity: 0; transform: translateX(-58%); }
-  12% { opacity: 1; }
-  100% { opacity: 0; transform: translateX(58%); }
-}
+.card-sweep { display: none; }
 
 /* first paint: the card slides out of its sleeve */
 .app.is-entering .card-wrap { animation: sleeve var(--d-slow) var(--ease-slow) both 0.1s; }
@@ -732,14 +666,11 @@ ol { padding: 0; list-style: none; }
   gap: 10px;
   width: 100%;
   margin-top: var(--u);
-  padding: 11px 12px 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r3);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--next-a, #1a1a1d) 55%, transparent), transparent 80%);
+  padding: 4px 0;
+  border: 0;
+  background: none;
   text-align: left;
-  transition: border-color 0.4s;
 }
-.status:hover { border-color: var(--line-2); }
 
 .status-row {
   display: flex;
@@ -821,17 +752,6 @@ ol { padding: 0; list-style: none; }
 }
 .status.is-close .status-bar i:last-child { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--next-ink) 60%, transparent); }
 
-.tone-next { --now-a: var(--next-a); --now-b: var(--next-b); --now-ink: var(--next-ink); }
-
-/* a swatch of a card's own colour: its lacquer, rimmed in its metal */
-.tone-dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: linear-gradient(152deg, color-mix(in oklab, var(--now-a, var(--ta)), white 18%), var(--now-b, var(--tb)));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--now-ink, var(--hink)) 70%, transparent);
-}
 
 .risk {
   display: flex;
@@ -904,12 +824,11 @@ ol { padding: 0; list-style: none; }
   initial-value: 0%;
 }
 
-/* Each ritual sits on a panel in the colours of its own tier's card: the
-   card's lacquer, a breath of glass lit from above, rimmed in its metal. */
+/* Each ritual is a band in the colour of its own tier's card, fading out to
+   the right, divided from the next by a hairline. */
 .rituals {
-  display: grid;
-  gap: 8px;
-  margin-top: var(--u);
+  margin: 14px -20px 0;
+  border-top: 1px solid var(--line);
 }
 .ritual {
   --hink: var(--text-3);
@@ -921,14 +840,14 @@ ol { padding: 0; list-style: none; }
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 16px;
-  padding: 14px 13px 13px 16px;
-  border-radius: var(--r3);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 46%),
-    linear-gradient(152deg, var(--ta), var(--tb));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--hink) 20%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--hink) 22%, transparent);
+  padding: 18px 20px 16px;
+  border-bottom: 1px solid var(--line);
+  /* the tier's lacquer, strongest at the left, fading out into the page */
+  background: linear-gradient(90deg, var(--ta) 0%, color-mix(in srgb, var(--tb) 70%, transparent) 55%, transparent 100%);
+}
+@media (min-width: 960px) {
+  .rituals { margin: 14px 0 0; }
+  .ritual { padding-left: 16px; padding-right: 0; }
 }
 
 .ritual::before {
@@ -1031,18 +950,6 @@ ol { padding: 0; list-style: none; }
   min-width: 0;
 }
 
-/* the ritual's tier, set into its panel like an engraved plate */
-.tier-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 22px;
-  padding: 0 10px 0 7px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.24);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hink) 30%, transparent);
-}
-.ritual[data-tier='0'] .tier-tag { box-shadow: inset 0 0 0 1px var(--line-2); }
 .ritual-tier {
   font-size: 9.5px;
   font-weight: 600;
@@ -1153,10 +1060,9 @@ ol { padding: 0; list-style: none; }
   align-items: center;
   gap: 12px;
   width: 100%;
-  margin-top: 8px;
-  padding: 15px 16px;
-  border: 1px dashed var(--line-2);
-  border-radius: var(--r3);
+  padding: 19px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
   background: none;
   font-size: 15px;
   color: var(--text-2);
@@ -1352,51 +1258,56 @@ ol { padding: 0; list-style: none; }
 
 .data-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-/* ladder */
+/* ladder: one card, then the tiers as bands in their own colours */
+.ladder-card { width: min(100%, 380px); justify-self: center; }
+.ladder { margin: 0 -24px; border-top: 1px solid var(--line); }
 .ladder li {
   display: grid;
-  grid-template-columns: 118px minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  gap: 14px;
   align-items: center;
-  padding: 14px 0;
+  padding: 16px 24px;
   border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, var(--ta) 0%, color-mix(in srgb, var(--tb) 70%, transparent) 55%, transparent 100%);
+  cursor: pointer;
+  transition: background-color 0.3s;
 }
-.ladder li:first-child { border-top: 1px solid var(--line); }
-.ladder .card { box-shadow: 0 8px 18px -10px #000; }
-.ladder li.is-locked .card { opacity: 0.62; }
-.ladder-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 10px;
+.ladder li.is-shown { background-color: rgba(255, 255, 255, 0.04); }
+.ladder-days { display: grid; justify-items: start; }
+.ladder-days b {
   font-family: var(--display);
-  font-size: 19px;
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.ladder-days small {
+  margin-top: 4px;
+  font-family: var(--wide);
+  font-stretch: 125%;
+  font-size: 8.5px;
   font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-3);
 }
-.ladder-name .label { letter-spacing: 0.22em; white-space: nowrap; }
-.ladder-tone {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 5px;
+.ladder-body { display: grid; gap: 3px; min-width: 0; }
+.ladder-name {
+  font-family: var(--wide);
+  font-stretch: 125%;
   font-size: 13px;
-  font-weight: 500;
-  color: var(--tone-ink);
+  font-weight: 640;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--hink);
 }
-.ladder-tone i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: linear-gradient(152deg, color-mix(in oklab, var(--tone-a), white 14%), var(--tone-b));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 55%, transparent);
-}
-.ladder-line { margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--text-2); }
-.ladder-state { margin-top: 7px; color: var(--text-3); }
-.ladder li.is-current .ladder-state { color: var(--accent); }
+.ladder-line { font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.ladder-state { white-space: nowrap; color: var(--text-3); font-size: 9px; }
+.ladder li.is-current .ladder-state { color: var(--hink); }
 .ladder li.is-reached .ladder-state { color: var(--text-2); }
+.ladder li.is-locked .ladder-days b,
+.ladder li.is-locked .ladder-line { opacity: 0.55; }
 
 /* habit detail */
 .hd-title {
@@ -1840,5 +1751,5 @@ button {
   .status { margin-top: 10px; }
   .risk { margin-top: 12px; padding: 10px 13px; }
   .today { margin-top: 16px; }
-  .ritual { padding: 12px 12px 11px 14px; }
+  .ritual { padding-top: 14px; padding-bottom: 13px; }
 }

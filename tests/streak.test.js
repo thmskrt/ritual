@@ -141,7 +141,7 @@ test('card with no rituals is empty', () => {
 
 test('tiers follow the agreed thresholds', () => {
   assert.deepEqual(TIERS.map((t) => t.days), [0, 7, 14, 30, 90, 180, 365]);
-  assert.equal(TIERS[TIERS.length - 1].name, 'Presidential');
+  assert.equal(TIERS[TIERS.length - 1].name, 'Onyx');
   assert.equal(tierIndex(0), 0);
   assert.equal(tierIndex(6), 0);
   assert.equal(tierIndex(7), 1);

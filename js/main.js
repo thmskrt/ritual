@@ -252,7 +252,7 @@ function createRow(h) {
     </button>
     <button class="seal" type="button" data-action="toggle" aria-pressed="false">${CHECK_SVG}</button>
     <div class="ritual-meta">
-      <span class="tier-tag"><i class="tone-dot"></i><span class="ritual-tier"></span></span>
+      <span class="ritual-tier"></span>
       <span class="notches" aria-hidden="true">${'<i class="notch"></i>'.repeat(7)}</span>
     </div>
     <button class="catchup" type="button" data-action="catchup" hidden></button>`;
@@ -489,12 +489,12 @@ function ceremony(c) {
 
     kicker.textContent = habit ? 'Auszeichnung' : 'Status-Upgrade';
     title.textContent = to.name;
-    sub.textContent = habit ? `${habit.name} · ${days(c.count)} in Folge` : `${to.tone} · ${days(c.count)} in Folge`;
+    sub.textContent = habit ? `${habit.name} · ${days(c.count)} in Folge` : `${days(c.count)} in Folge`;
     sub.className = 'label ceremony-sub';
     line.textContent = to.line;
     ok.textContent = habit ? 'Weiter' : 'Karte entgegennehmen';
 
-    // one stone per tier above Guest; the new one is set during the reveal
+    // one stone per tier above the first; the new one is set during the reveal
     const steps = $('#cer-steps');
     steps.innerHTML = TIERS.slice(1)
       .map((_, i) => `<i class="${i + 1 < c.to ? 'on' : i + 1 === c.to ? 'new' : ''}"></i>`)
@@ -587,8 +587,32 @@ function sheetSpring(d) {
   return d._spring;
 }
 
+// While a sheet is open the page beneath stays put. iOS scrolls the page
+// behind a modal dialog whenever the sheet itself has nothing to scroll, so
+// the body is pinned in place and released where it was.
+let lockedY = null;
+function lockPage() {
+  if (lockedY !== null) return;
+  lockedY = window.scrollY;
+  const b = document.body.style;
+  b.position = 'fixed';
+  b.top = `${-lockedY}px`;
+  b.left = '0';
+  b.right = '0';
+  b.width = '100%';
+}
+function unlockPage() {
+  if (lockedY === null || document.querySelector('dialog[open]')) return;
+  const y = lockedY;
+  lockedY = null;
+  const b = document.body.style;
+  b.position = b.top = b.left = b.right = b.width = '';
+  window.scrollTo(0, y);
+}
+
 function openSheet(id) {
   const d = document.getElementById(id);
+  lockPage();
   const sp = sheetSpring(d);
   d._closeAt = 0;
   d.classList.remove('is-closing');
@@ -668,6 +692,7 @@ function attachSheetDrag(d) {
 }
 
 document.querySelectorAll('dialog.sheet').forEach((d) => {
+  d.addEventListener('close', unlockPage);
   d.addEventListener('click', (e) => {
     if (e.target === d) closeSheet(d);
     if (e.target.closest('[data-close]')) closeSheet(d);
@@ -723,28 +748,38 @@ function renderLadder() {
   const list = $('#ladder');
   list.innerHTML = '';
   const best = bestRun(dayCompleteFn(state.habits), today, firstDayOf(state.habits));
+
+  // one card at the top; tapping a tier below shows that card
+  const holder = $('#ladder-card');
+  holder.innerHTML = '<div></div>';
+  const preview = createCard(holder.firstElementChild, { interactive: false });
+  const show = (i) => {
+    preview.update({ tier: i, name: state.profile.name, since: memberSince(state.profile.since), streak: i === c.tier ? c.count : TIERS[i].days });
+    list.querySelectorAll('li').forEach((li, j) => li.classList.toggle('is-shown', j === i));
+  };
+
   TIERS.forEach((t, i) => {
     const li = document.createElement('li');
     const status = i < c.tier ? 'is-reached' : i === c.tier ? 'is-current' : 'is-locked';
     li.className = status;
-    li.innerHTML = `<div></div><div>
-      <div class="ladder-name"><span></span><span class="label"></span></div>
-      <p class="ladder-tone"><i></i><span></span></p>
-      <p class="ladder-line"></p>
-      <p class="label ladder-state"></p></div>`;
-    const mini = createCard(li.firstElementChild, { interactive: false });
-    mini.update({ tier: i, name: state.profile.name, since: memberSince(state.profile.since), streak: t.days });
-    li.querySelector('.ladder-name span').textContent = t.name;
-    li.querySelector('.ladder-name .label').textContent = t.label;
-    li.querySelector('.ladder-tone span').textContent = t.tone;
-    li.style.setProperty('--tone-ink', t.ink);
-    li.style.setProperty('--tone-a', t.base[0]);
-    li.style.setProperty('--tone-b', t.base[1]);
+    li.tabIndex = 0;
+    li.style.setProperty('--ta', t.base[0]);
+    li.style.setProperty('--tb', t.base[1]);
+    li.style.setProperty('--hink', t.ink);
+    li.innerHTML = `
+      <span class="ladder-days"><b></b><small>${t.days === 1 ? 'Tag' : 'Tage'}</small></span>
+      <span class="ladder-body"><span class="ladder-name"></span><span class="ladder-line"></span></span>
+      <span class="label ladder-state"></span>`;
+    li.querySelector('.ladder-days b').textContent = t.days;
+    li.querySelector('.ladder-name').textContent = t.name;
     li.querySelector('.ladder-line').textContent = t.line;
     li.querySelector('.ladder-state').textContent =
-      status === 'is-current' ? 'Ihre Stufe' : status === 'is-reached' ? 'Erreicht' : `Noch ${days(t.days - c.count)}`;
+      status === 'is-current' ? 'Ihre Stufe' : status === 'is-reached' ? 'Erreicht' : `in ${daysDat(t.days - c.count)}`;
+    li.addEventListener('click', () => { show(i); feedback.soft(); });
+    li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(i); } });
     list.appendChild(li);
   });
+  show(c.tier);
   const hint = $('#sheet-status .sheet-hint');
   hint.innerHTML = `Ihre Karte zählt Tage, an denen Sie <em>alle</em> Rituale erfüllt haben. Jedes Ritual sammelt zusätzlich eigene Stufen. Ihre Bestmarke: <em>${days(best)}</em>.`;
 }
