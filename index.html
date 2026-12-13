@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ritual</title>
+  <meta name="description" content="Tägliche Rituale. Eine Karte, die mit Ihrer Serie aufsteigt.">
+  <meta name="theme-color" content="#0a0a0b">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ritual">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/bodoni-moda-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip" href="#rituals">Zu den Ritualen</a>
+
+  <div class="app" id="app" hidden>
+    <header class="top">
+      <span class="wordmark">Ritual</span>
+      <time class="top-date" id="today-date"></time>
+      <button class="icon-btn" id="open-settings" type="button" aria-label="Einstellungen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </header>
+
+    <main class="layout">
+      <section class="stage" aria-label="Statuskarte">
+        <p class="greeting" id="greeting"></p>
+        <p class="briefing" id="briefing"></p>
+
+        <div class="card-wrap">
+          <div id="card"></div>
+        </div>
+
+        <div class="note" id="note" aria-live="polite"></div>
+
+        <button class="status" id="open-status" type="button">
+          <span class="status-row">
+            <span class="status-now" id="status-now"></span>
+            <span class="status-track"><span class="status-fill" id="status-fill"></span></span>
+            <span class="status-next" id="status-next"></span>
+          </span>
+          <span class="status-text" id="status-text"></span>
+        </button>
+
+        <p class="risk" id="risk" hidden></p>
+      </section>
+
+      <section class="today" aria-labelledby="today-title">
+        <div class="today-head">
+          <h2 class="label" id="today-title">Heute</h2>
+          <span class="today-count" id="today-count"></span>
+        </div>
+        <ol class="rituals" id="rituals"></ol>
+        <div class="empty" id="empty" hidden>
+          <p>Noch keine Rituale. Eines genügt für den Anfang.</p>
+        </div>
+        <button class="add" id="open-add" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Ritual hinzufügen
+        </button>
+        <p class="fineprint">Vergessen? Den gestrigen Tag können Sie bis Mitternacht nachtragen.</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- First visit ───────────────────────────────────────────────────────── -->
+  <div class="welcome" id="welcome" hidden>
+    <div class="welcome-inner">
+      <span class="wordmark">Ritual</span>
+      <div class="welcome-card"><div id="welcome-card"></div></div>
+
+      <form class="welcome-step" id="step-name" autocomplete="off">
+        <h1 class="welcome-title">Ihre Karte liegt bereit.</h1>
+        <p class="welcome-copy">Halten Sie Ihre Rituale Tag für Tag, und die Karte steigt mit: von Guest bis Presidential, nach einem Jahr ohne Unterbrechung.</p>
+        <label class="field">
+          <span class="label">Wie dürfen wir Sie ansprechen?</span>
+          <input id="welcome-name" name="name" maxlength="24" placeholder="Vorname" autocomplete="given-name" required>
+        </label>
+        <button class="btn" type="submit">Weiter</button>
+      </form>
+
+      <form class="welcome-step" id="step-rituals" hidden>
+        <h1 class="welcome-title">Ihre Rituale.</h1>
+        <p class="welcome-copy">Wählen Sie, was Sie jeden Tag tun wollen. Weniger ist hier mehr; ändern lässt sich alles später.</p>
+        <div class="picks" id="picks"></div>
+        <div class="field field-inline">
+          <input id="welcome-custom" maxlength="40" placeholder="Eigenes Ritual" aria-label="Eigenes Ritual">
+          <button class="btn-quiet" type="button" id="welcome-custom-add">Hinzufügen</button>
+        </div>
+        <button class="btn" type="submit" id="issue-card" disabled>Karte ausstellen</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sheets ────────────────────────────────────────────────────────────── -->
+  <dialog class="sheet" id="sheet-add" aria-labelledby="add-title">
+    <form method="dialog" class="sheet-inner" id="add-form" autocomplete="off">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="add-title">Neues Ritual</h2>
+        <button class="icon-btn" value="cancel" formnovalidate aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <label class="field">
+        <span class="label">Bezeichnung</span>
+        <input id="add-name" maxlength="40" placeholder="z. B. 20 Seiten lesen" required>
+      </label>
+      <p class="sheet-hint">Ein neues Ritual zählt ab heute. Ihre Karte verlangt ab sofort auch dieses Ritual für einen vollständigen Tag.</p>
+      <button class="btn" type="submit" value="add">Hinzufügen</button>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="sheet-habit" aria-labelledby="habit-title">
+    <div class="sheet-inner" id="habit-body"></div>
+  </dialog>
+
+  <dialog class="sheet" id="sheet-status" aria-labelledby="status-title">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="status-title">Statusstufen</h2>
+        <button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <p class="sheet-hint">Ihre Karte zählt Tage, an denen Sie <em>alle</em> Rituale erfüllt haben. Jedes einzelne Ritual sammelt zusätzlich eigene Stufen.</p>
+      <ol class="ladder" id="ladder"></ol>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="sheet-settings" aria-labelledby="settings-title">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="settings-title">Einstellungen</h2>
+        <button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+
+      <label class="field">
+        <span class="label">Anrede</span>
+        <input id="set-name" maxlength="24" autocomplete="given-name">
+      </label>
+
+      <div class="toggles">
+        <label class="toggle">
+          <span>Klang</span>
+          <input type="checkbox" id="set-sound" role="switch">
+          <span class="toggle-ui" aria-hidden="true"></span>
+        </label>
+        <label class="toggle">
+          <span>Haptik</span>
+          <input type="checkbox" id="set-haptics" role="switch">
+          <span class="toggle-ui" aria-hidden="true"></span>
+        </label>
+      </div>
+
+      <h3 class="label sheet-section">Daten</h3>
+      <p class="sheet-hint">Ritual speichert alles ausschließlich auf diesem Gerät. Sichern Sie Ihre Daten, bevor Sie Browser oder Gerät wechseln.</p>
+      <div class="data-actions">
+        <button class="btn-quiet" id="export" type="button">Exportieren</button>
+        <label class="btn-quiet" for="import-file">Importieren</label>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+        <button class="btn-quiet danger" id="reset" type="button">Alles zurücksetzen</button>
+      </div>
+      <p class="sheet-hint" id="data-msg" aria-live="polite"></p>
+    </div>
+  </dialog>
+
+  <!-- Upgrade ceremony ─────────────────────────────────────────────────── -->
+  <div class="ceremony" id="ceremony" hidden role="dialog" aria-modal="true" aria-labelledby="cer-title">
+    <div class="ceremony-inner">
+      <span class="label ceremony-kicker" id="cer-kicker"></span>
+      <div class="ceremony-object" id="cer-object"></div>
+      <h2 class="ceremony-title" id="cer-title"></h2>
+      <p class="ceremony-sub" id="cer-sub"></p>
+      <p class="ceremony-line" id="cer-line"></p>
+      <button class="btn" id="cer-ok" type="button"></button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

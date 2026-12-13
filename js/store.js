@@ -1,0 +1,79 @@
+import { isValidKey, todayKey } from './dates.js';
+
+const KEY = 'ritual.state.v1';
+
+export function blankState(today = todayKey()) {
+  return {
+    version: 1,
+    onboarded: false,
+    profile: { name: '', since: today },
+    settings: { sound: true, haptics: true },
+    habits: [],
+    // highest tier already celebrated, so a ceremony plays once per climb
+    ack: { card: 0, habits: {} },
+  };
+}
+
+export function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    return sanitize(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+export function save(state) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clear() {
+  localStorage.removeItem(KEY);
+}
+
+export function newId() {
+  return (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).slice(0, 12);
+}
+
+// Accepts anything that looks like saved state and returns a clean copy,
+// or throws if it is not usable. Used for both localStorage and imports.
+export function sanitize(input) {
+  if (!input || typeof input !== 'object' || !Array.isArray(input.habits)) {
+    throw new Error('Keine gültige Ritual-Datei.');
+  }
+  const base = blankState();
+  const since = isValidKey(input.profile?.since) ? input.profile.since : base.profile.since;
+  const habits = input.habits
+    .filter((h) => h && typeof h.name === 'string' && isValidKey(h.createdAt))
+    .map((h) => ({
+      id: typeof h.id === 'string' && h.id ? h.id : newId(),
+      name: h.name.slice(0, 60),
+      createdAt: h.createdAt,
+      log: Object.fromEntries(
+        Object.entries(h.log ?? {}).filter(([k, v]) => isValidKey(k) && v === true),
+      ),
+    }));
+  return {
+    version: 1,
+    onboarded: Boolean(input.onboarded ?? habits.length),
+    profile: {
+      name: typeof input.profile?.name === 'string' ? input.profile.name.slice(0, 32) : '',
+      since,
+    },
+    settings: {
+      sound: input.settings?.sound !== false,
+      haptics: input.settings?.haptics !== false,
+    },
+    habits,
+    ack: {
+      card: Number.isInteger(input.ack?.card) ? input.ack.card : 0,
+      habits: typeof input.ack?.habits === 'object' && input.ack.habits ? { ...input.ack.habits } : {},
+    },
+  };
+}
