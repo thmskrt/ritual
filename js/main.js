@@ -785,6 +785,8 @@ if (state && state.onboarded) {
   showWelcome();
 }
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.)/)) {
+// Only as a top-level page: embedded frames (previews, sandboxes) may not run workers.
+const topLevel = (() => { try { return window.self === window.top; } catch { return false; } })();
+if (topLevel && 'serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.)/)) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
