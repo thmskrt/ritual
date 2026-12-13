@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Ritual</title>
-  <meta name="claude:search" content="Ein Habit-Tracker auf Deutsch mit einer schwarzen Statuskarte im Stil einer Premium-Kreditkarte. Man hakt täglich Rituale ab; durchgehende Serien heben die Karte in sieben Stufen von Guest bis Presidential, mit wachsender Guilloche-Gravur und Gold. Jede Stufe hat ihre eigene Farbe, von Graphit über Nachtblau, Petrol, Titan, Bordeaux und Smaragd bis Schwarz und Gold. Dunkle Oberfläche, Haarlinien und Aufwertungs-Zeremonien. Auch: Streak-Tracker, Gewohnheiten, Routine-App.">
+  <meta name="claude:search" content="Ein Habit-Tracker auf Deutsch mit einer schwarzen Statuskarte im Stil einer Premium-Kreditkarte. Man hakt täglich Rituale ab; durchgehende Serien heben die Karte in sieben Stufen, benannt nach ihrem Material: Graphit, Saphir, Turmalin, Platin, Rubin, Smaragd und Onyx mit Gold, mit wachsender Guilloche-Gravur. Jede Stufe hat ihre eigene Farbe. Dunkle Oberfläche, Haarlinien und Aufwertungs-Zeremonien. Auch: Streak-Tracker, Gewohnheiten, Routine-App.">
   <meta name="description" content="Tägliche Rituale. Eine Karte, die mit Ihrer Serie aufsteigt.">
   <meta name="theme-color" content="#0a0a0b">
   <meta name="color-scheme" content="dark">
@@ -47,7 +47,6 @@
 
         <button class="status" id="open-status" type="button" aria-haspopup="dialog">
           <span class="status-row">
-            <i class="tone-dot tone-next"></i>
             <span class="status-next" id="status-next"></span>
             <span class="status-left" id="status-text"><b id="status-left"></b> <span id="status-unit"></span></span>
             <span class="status-more">Alle Stufen<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></span>
@@ -84,7 +83,7 @@
 
       <form class="welcome-step" id="step-name" autocomplete="off">
         <h1 class="welcome-title">Ihre Karte liegt bereit.</h1>
-        <p class="welcome-copy">Halten Sie Ihre Rituale Tag für Tag, und die Karte steigt mit: von Guest bis Presidential, nach einem Jahr ohne Unterbrechung.</p>
+        <p class="welcome-copy">Halten Sie Ihre Rituale Tag für Tag, und die Karte steigt mit: von Graphit bis Onyx, nach einem Jahr ohne Unterbrechung.</p>
         <label class="field">
           <span class="label">Wie dürfen wir Sie ansprechen?</span>
           <input id="welcome-name" name="name" maxlength="24" placeholder="Vorname" autocomplete="given-name" required>
@@ -148,6 +147,7 @@
         <h2 class="sheet-title" id="status-title">Statusstufen</h2>
         <button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
+      <div class="ladder-card" id="ladder-card"></div>
       <p class="sheet-hint">Ihre Karte zählt Tage, an denen Sie <em>alle</em> Rituale erfüllt haben. Jedes einzelne Ritual sammelt zusätzlich eigene Stufen.</p>
       <ol class="ladder" id="ladder"></ol>
     </div>
