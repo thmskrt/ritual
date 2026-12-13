@@ -79,13 +79,14 @@ index.html          Gerüst, Dialoge, Onboarding, Zeremonie
 css/app.css         Gestaltung
 css/fonts.css       Archivo, lokal eingebunden (SIL OFL)
 js/main.js          Ansicht, Interaktion, Zeremonien
-js/card.js          Karte: Guilloche-Rosette, Oberflächen, Neigung mit Lichtreflex
+js/card.js          Karte: Guilloche-Rosette, Metall, Vorder- und Rückseite, Bewegung
 js/streak.js        Serienlogik inkl. Nachtragen
 js/tiers.js         Stufen, Farbpalette und Kartenmaterialien
 js/dates.js         Kalendertage ohne Sommerzeit-Fehler
 js/sound.js         Klang (WebAudio, synthetisiert) und Haptik
 js/store.js         Speichern, Import, Export
 js/odometer.js      Rollende Ziffern
+js/spring.js        Federphysik für alle Bewegungen
 sw.js               Offline-Cache
 ```
 
@@ -124,5 +125,22 @@ Metall, Prägung und Mechanik.
   Tipp auf die Karte und einer Freigabe).
 - **Haptik auf dem iPhone:** Safari kennt keine Vibration. Seit iOS 18 löst ein
   verborgener Systemschalter die Haptik aus; andere Telefone vibrieren direkt.
+
+## Physik und Metall
+
+Nichts bewegt sich auf einer festen Zeitkurve. Jede Bewegung ist eine Feder mit Masse,
+Steifigkeit und Dämpfung (`js/spring.js`): Sie übernimmt den Schwung, den der Finger
+mitgibt, und kommt mit einem kurzen Nachfedern zur Ruhe. Das gilt für die Karte, die
+rollenden Ziffern, die Blätter, das Eindrücken jeder Taste und das Beben bei einem
+Aufstieg. Wo CSS-Übergänge bleiben, laufen sie auf Federkurven, die aus derselben
+Formel berechnet sind.
+
+- **Die Karte zum Anfassen:** Sie lässt sich greifen, ziehen und mit Schwung umdrehen.
+  Auf der Rückseite stehen Magnetstreifen, Unterschriftsfeld mit Namen, die Bestmarke
+  und die Stufe mit ihrer Farbe. Ein Tipp dreht sie zurück, nach einigen Sekunden dreht
+  sie sich von selbst wieder um.
+- **Metall:** Ein Lichtband wandert mit jeder Neigung über die Oberfläche, die Gravur der
+  Rosette blitzt dort auf, wo das Licht steht, und der Rand fängt das Licht wie eine
+  gefräste Kante. Matt, gebürstet, Titan und Lack reflektieren unterschiedlich stark.
 
 Wer „Bewegung reduzieren“ eingestellt hat, bekommt alle Rückmeldungen ohne Bewegung.

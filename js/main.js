@@ -5,6 +5,7 @@ import { load, save, blankState, sanitize, clear, newId } from './store.js';
 import { createCard, TEXTURES, rosetteURL, requestMotion } from './card.js';
 import { setOdometer } from './odometer.js';
 import { feedback, configureFeedback } from './sound.js';
+import { Spring } from './spring.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const root = document.documentElement;
@@ -41,19 +42,68 @@ function shock(el, n = 2, { scale = 2.4, step = 0.45, gap = 90, dur = 700, radiu
   }
 }
 
-function countUp(el, to, dur = 900) {
+function countUp(el, to) {
   if (reduceMotion.matches || to <= 0) {
     el.textContent = String(to);
     return;
   }
-  const t0 = performance.now();
   el.textContent = '0';
-  const step = (t) => {
-    const k = Math.min(1, (t - t0) / dur);
-    el.textContent = String(Math.round(to * (1 - (1 - k) ** 4)));
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
+  new Spring(0, {
+    response: 0.9,
+    bounce: 0,
+    precision: 0.3,
+    onUpdate: (v) => { el.textContent = String(Math.round(v)); },
+  }).to(to);
+}
+
+// ── Physics ───────────────────────────────────────────────────────────────
+// Everything that moves runs on springs (js/spring.js): it keeps its
+// momentum when interrupted and settles like a physical object.
+
+// Pressable controls sink under the finger and spring back when released.
+const PRESSABLE = '.seal, .btn, .btn-quiet, .pick, .catchup, .add, .icon-btn, .status, .toggle, .ladder li';
+const pressDepth = (el) => (el.matches('.seal') ? 0.86 : el.matches('.status, .add, .ladder li, .toggle') ? 0.985 : 0.95);
+
+function pressSpring(el) {
+  if (!el._press) {
+    el._press = new Spring(1, {
+      response: 0.32,
+      bounce: 0.42,
+      precision: 0.0005,
+      onUpdate: (v) => { el.style.scale = Math.abs(v - 1) < 0.0005 ? '' : v.toFixed(4); },
+    });
+  }
+  return el._press;
+}
+
+let pressed = null;
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest(PRESSABLE);
+  if (!el || el.disabled) return;
+  pressed = el;
+  pressSpring(el).config(0.2, 0).to(pressDepth(el));
+}, { passive: true });
+const unpress = () => {
+  if (!pressed) return;
+  pressSpring(pressed).config(0.36, 0.45).to(1);
+  pressed = null;
+};
+document.addEventListener('pointerup', unpress, { passive: true });
+document.addEventListener('pointercancel', unpress, { passive: true });
+
+// A blow that makes something shudder and come to rest: a fast, lightly
+// damped spring struck sideways.
+function shake(el, strength = 1) {
+  if (!el || reduceMotion.matches) return;
+  if (!el._shake) {
+    el._shake = new Spring(0, {
+      response: 0.13,
+      bounce: 0.62,
+      precision: 0.05,
+      onUpdate: (v) => { el.style.translate = Math.abs(v) < 0.05 ? '' : `${v.toFixed(2)}px 0`; },
+    });
+  }
+  el._shake.kick(-520 * strength);
 }
 
 function clockText(ms) {
@@ -148,6 +198,7 @@ function render() {
     name: state.profile.name,
     since: memberSince(state.profile.since),
     streak: snap.card.count,
+    best: bestRun(dayCompleteFn(state.habits), today, firstDayOf(state.habits)),
   });
   const total = state.habits.length;
   const doneToday = state.habits.filter((h) => snap.habits[h.id].todayDone).length;
@@ -360,30 +411,34 @@ function toggle(id, key) {
   const dayDone = !before.card.todayDone && after.card.todayDone;
 
   if (queue.length) {
-    if (dayDone) setTimeout(() => replay($('.card-wrap'), 'kick', 600), 120);
+    if (dayDone) setTimeout(() => mainCard.impulse({ y: -260, lift: 0.3 }), 120);
     setTimeout(() => runCeremonies(queue), reduceMotion.matches ? 0 : 650);
   } else if (cardRescued) {
     setTimeout(() => {
       feedback.rescue();
       mainCard.sweep();
-      replay($('.card-wrap'), 'kick', 600);
+      mainCard.impulse({ y: -300, ry: 120, lift: 0.3 });
       announce('Serie gerettet', days(after.card.count), `Serie gerettet. ${days(after.card.count)}.`);
     }, 260);
   } else if (dayDone) {
-    // the card lifts and comes down hard: the day is complete
+    // the card is thrown up and comes down hard: the day is complete. The
+    // blow lands when the spring carries it back through rest.
     setTimeout(() => {
-      replay($('.card-wrap'), 'slam', 800);
-      setTimeout(() => {
-        feedback.dayComplete();
-        mainCard.sweep();
-        replay($('.layout'), 'shake', 500);
-        const pick = TURNDOWN[Math.floor(Math.random() * TURNDOWN.length)];
-        if (after.card.atRisk) announce('Heute vollzählig', 'Gestern offen', 'Heute vollzählig. Gestern fehlt noch.');
-        else announce('Vollzählig', `Tag ${after.card.count}`, pick(after.card.count));
-      }, reduceMotion.matches ? 0 : 390);
-    }, 180);
+      mainCard.impulse({ y: -1050, rx: 230, lift: 0.9 }, {
+        onLand: () => {
+          feedback.dayComplete();
+          mainCard.sweep();
+          shake($('.layout'));
+          const pick = TURNDOWN[Math.floor(Math.random() * TURNDOWN.length)];
+          if (after.card.atRisk) announce('Heute vollzählig', 'Gestern offen', 'Heute vollzählig. Gestern fehlt noch.');
+          else announce('Vollzählig', `Tag ${after.card.count}`, pick(after.card.count));
+        },
+      });
+    }, 160);
   } else {
-    setTimeout(() => replay($('.card-wrap'), 'kick', 600), 120);
+    // each check nudges the card from below, a little harder each time
+    const n = state.habits.filter((x) => x.log[today] === true).length;
+    setTimeout(() => mainCard.impulse({ y: -170 - n * 40, lift: 0.18 }), 90);
     if (habitRescued) {
       setTimeout(() => {
         feedback.rescue();
@@ -406,8 +461,12 @@ function fire(li, isToday) {
   }
   replay(li, 'is-firing', 900);
   if (isToday) {
+    // the stamp: driven in, then sprung back up past its rest
     const seal = $('.seal', li);
-    replay(seal, 'just', 700);
+    const sp = pressSpring(seal);
+    sp.config(0.38, 0.5);
+    sp.value = Math.min(sp.value, 0.8);
+    sp.to(1, 9);
     shock(seal, 2);
   }
   replay($('.ritual-streak', li), 'punch', 700);
@@ -489,28 +548,30 @@ function ceremony(c) {
 
     // The old card trembles while its edge charges up, then turns over and
     // comes back as the new one in a flood of its colour.
-    const inner = object.firstElementChild;
     (async () => {
       await wait(850);
-      inner.classList.add('is-charging');
       card.charge(1);
+      card.tremble(820);
       feedback.tension(reduceMotion.matches ? 0 : 820);
       await wait(820);
-      inner.classList.remove('is-charging');
-      inner.classList.add('flip-out');
-      await wait(130);
-      card.update({ ...data, tier: c.to, streak: c.count });
-      inner.classList.remove('flip-out');
-      inner.classList.add('flip-in');
-      const r = object.getBoundingClientRect();
-      el.style.setProperty('--fx', `${r.left + r.width / 2}px`);
-      el.style.setProperty('--fy', `${r.top + r.height / 2}px`);
-      el.classList.add('is-bang');
-      feedback.upgrade();
-      shock(object, 3, { scale: 1.06, step: 0.06, gap: 90, dur: 650, radius: '4.6% / 7.3%' });
-      await wait(650);
-      card.sweep();
-      await wait(320);
+      // the card gives: it is flung round once, comes back as the new one
+      // and lands in a flood of its colour
+      card.flip({
+        velocity: 1500,
+        onHalf: () => card.update({ ...data, tier: c.to, streak: c.count }),
+        onFull: () => {
+          const r = object.getBoundingClientRect();
+          el.style.setProperty('--fx', `${r.left + r.width / 2}px`);
+          el.style.setProperty('--fy', `${r.top + r.height / 2}px`);
+          el.classList.add('is-bang');
+          feedback.upgrade();
+          shock(object, 3, { scale: 1.06, step: 0.06, gap: 90, dur: 650, radius: '4.6% / 7.3%' });
+          shake($('.ceremony-inner', el), 1.3);
+          card.impulse({ y: 200, lift: -0.4 });
+          setTimeout(() => card.sweep(), 500);
+        },
+      });
+      await wait(1100);
       feedback.stamp();
     })();
 
@@ -535,16 +596,50 @@ function ceremony(c) {
 
 // ── Sheets ────────────────────────────────────────────────────────────────
 
+// Sheets ride on a spring: they rise with a little give, follow the finger
+// when pulled down, and leave with the speed they were thrown at.
+const isPhone = () => matchMedia('(max-width: 699px)').matches;
+
+function sheetSpring(d) {
+  if (!d._spring) {
+    d._spring = new Spring(0, {
+      response: 0.44,
+      bounce: 0.14,
+      precision: 0.3,
+      onUpdate: (v) => {
+        d.style.transform = Math.abs(v) < 0.3 ? '' : `translateY(${v.toFixed(1)}px)`;
+        if (d._closeAt && v >= d._closeAt * 0.96) {
+          d._closeAt = 0;
+          d.close();
+          d.classList.remove('is-closing');
+        }
+      },
+    });
+  }
+  return d._spring;
+}
+
 function openSheet(id) {
   const d = document.getElementById(id);
-  clearTimeout(d._drop);
-  d.style.transform = '';
-  d.style.transition = '';
-  if (!d.open) d.showModal();
+  const sp = sheetSpring(d);
+  d._closeAt = 0;
+  d.classList.remove('is-closing');
+  if (!d.open) {
+    d.showModal();
+    sp.set(isPhone() ? d.offsetHeight : 48);
+  }
+  sp.config(0.44, 0.14).to(0);
   return d;
 }
 
-// Sheets follow the finger down and close when thrown, as on iOS.
+function closeSheet(d, velocity = 0) {
+  if (!d.open || d._closeAt) return;
+  const h = isPhone() ? d.offsetHeight : 48;
+  d._closeAt = h;
+  d.classList.add('is-closing');
+  sheetSpring(d).config(0.34, 0).to(h + 24, velocity);
+}
+
 function attachSheetDrag(d) {
   let startY = 0;
   let lastY = 0;
@@ -555,7 +650,7 @@ function attachSheetDrag(d) {
   let dragging = false;
 
   d.addEventListener('touchstart', (e) => {
-    armed = e.touches.length === 1 && d.scrollTop <= 0 && matchMedia('(max-width: 699px)').matches;
+    armed = e.touches.length === 1 && d.scrollTop <= 0 && isPhone() && !d._closeAt;
     dragging = false;
     startY = lastY = e.touches[0].clientY;
     lastT = e.timeStamp;
@@ -569,7 +664,7 @@ function attachSheetDrag(d) {
     if (!dragging) {
       if (y - startY > 6 && d.scrollTop <= 0) {
         dragging = true;
-        d.classList.add('is-dragging');
+        startY = y;
       } else if (y - startY < -6) {
         armed = false;
         return;
@@ -578,31 +673,26 @@ function attachSheetDrag(d) {
       }
     }
     e.preventDefault();
-    dy = Math.max(0, y - startY);
-    v = (y - lastY) / Math.max(1, e.timeStamp - lastT);
+    const raw = y - startY;
+    // pulled up past its rest, the sheet resists like a rubber band
+    dy = raw >= 0 ? raw : -Math.sqrt(-raw) * 3;
+    const dt = Math.max(1, e.timeStamp - lastT);
+    v = 0.6 * v + 0.4 * ((y - lastY) / dt);
     lastY = y;
     lastT = e.timeStamp;
-    d.style.transform = `translateY(${dy}px)`;
+    sheetSpring(d).set(dy);
   }, { passive: false });
 
   const end = () => {
     if (!dragging) return;
     dragging = false;
     armed = false;
-    d.classList.remove('is-dragging');
-    if (dy > Math.min(140, d.offsetHeight * 0.28) || v > 0.55) {
-      d.style.transition = 'transform 0.26s cubic-bezier(0.3, 0.6, 0.4, 1), opacity 0.26s';
-      d.style.transform = `translateY(${d.offsetHeight}px)`;
+    const speed = v * 1000; // px/s
+    if (dy > Math.min(140, d.offsetHeight * 0.28) || speed > 550) {
       feedback.soft();
-      d._drop = setTimeout(() => {
-        d.close();
-        d._drop = setTimeout(() => {
-          d.style.transform = '';
-          d.style.transition = '';
-        }, 500);
-      }, 240);
+      closeSheet(d, Math.max(speed, 0));
     } else {
-      d.style.transform = '';
+      sheetSpring(d).config(0.44, 0.2).to(0, speed);
     }
   };
   d.addEventListener('touchend', end);
@@ -611,8 +701,13 @@ function attachSheetDrag(d) {
 
 document.querySelectorAll('dialog.sheet').forEach((d) => {
   d.addEventListener('click', (e) => {
-    if (e.target === d) d.close();
-    if (e.target.closest('[data-close]')) d.close();
+    if (e.target === d) closeSheet(d);
+    if (e.target.closest('[data-close]')) closeSheet(d);
+  });
+  // Escape: leave the same way as by hand
+  d.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeSheet(d);
   });
   attachSheetDrag(d);
 });
@@ -627,11 +722,11 @@ $('#open-add').addEventListener('click', () => {
 $('#add-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const dlg = $('#sheet-add');
-  if (e.submitter?.value === 'cancel') return dlg.close();
+  if (e.submitter?.value === 'cancel') return closeSheet(dlg);
   const name = $('#add-name').value.trim();
   if (!name) return;
   addHabit(name);
-  dlg.close();
+  closeSheet(dlg);
   feedback.soft();
 });
 
@@ -792,7 +887,7 @@ function renderHabitSheet() {
     state.habits = state.habits.filter((x) => x.id !== h.id);
     reconcile();
     persist();
-    $('#sheet-habit').close();
+    closeSheet($('#sheet-habit'));
     render();
   });
 }
