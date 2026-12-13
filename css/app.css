@@ -362,12 +362,12 @@ ol { padding: 0; list-style: none; }
 .card .card-texture { background-image: var(--tex-brushed); opacity: 0.08; }
 .card[data-finish='matte'] .card-texture { background-image: var(--tex-matte); opacity: 0.12; }
 
-/* The mirror. A polished slab reflects the room in front of it: a bright
-   window, the pale wall around it, the line where wall meets floor. That reflection is painted here as soft shapes on a field far
-   larger than the card, and it slides as the card tilts (a mirror turns its
-   reflection through twice the angle) and as the page scrolls past. Light
-   and dark run almost from white to black, which is what reads as mirror
-   rather than satin. */
+/* The mirror. A polished slab gives back the light around it: large fields
+   of light with crisp edges and deep dark between (drawn in js/card.js) on a
+   field larger than the card. It slides as the card tilts (a mirror turns
+   its reflection through twice the angle) and as the page scrolls past.
+   Light and dark run almost from white to black, which is what reads as
+   mirror rather than satin. */
 .card-metal {
   --mx: calc(60% - (var(--lx) - 0.3) * 70% + var(--scroll, 0) * 0.05%);
   --my: calc(70% - (var(--ly) - 0.2) * 60% - var(--scroll, 0) * 0.1%);
