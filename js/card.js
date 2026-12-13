@@ -78,6 +78,53 @@ export const TEXTURES = {
   brushed: noise('0.0025 0.75', 2, 9),
 };
 
+// ── The room ──────────────────────────────────────────────────────────────
+// What a polished card reflects: the room in front of it. A ceiling with a
+// strip light, a back wall with a window and a door, side walls running away
+// in perspective, a glossy floor that mirrors the window. Drawn with hard
+// edges, because a mirror's sharpness is what makes it a mirror; only the
+// light sources bloom.
+const ROOM = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 760'>
+<defs>
+<linearGradient id='w' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#8d8e92'/><stop offset='1' stop-color='#bdbec1'/></linearGradient>
+<linearGradient id='c' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#1d1d20'/><stop offset='1' stop-color='#4b4b4f'/></linearGradient>
+<linearGradient id='l' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#55565a'/><stop offset='1' stop-color='#9fa0a4'/></linearGradient>
+<linearGradient id='r' x1='1' y1='0' x2='0' y2='0'><stop offset='0' stop-color='#3e3f43'/><stop offset='1' stop-color='#7c7d81'/></linearGradient>
+<linearGradient id='f' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#3b3b3f'/><stop offset='1' stop-color='#0d0d0f'/></linearGradient>
+<linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#ffffff'/><stop offset='.55' stop-color='#eef2f5'/><stop offset='1' stop-color='#cfd6db'/></linearGradient>
+<linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#ffffff' stop-opacity='.55'/><stop offset='1' stop-color='#ffffff' stop-opacity='0'/></linearGradient>
+<filter id='b' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='18'/></filter>
+<filter id='a'><feGaussianBlur stdDeviation='.6'/></filter>
+<filter id='t'><feGaussianBlur stdDeviation='3'/></filter>
+</defs>
+<g filter='url(#a)'>
+<rect width='1200' height='760' fill='url(#w)'/>
+<path d='M0 0H1200V150L1000 205H200L0 150Z' fill='url(#c)'/>
+<path d='M0 150L200 205V525L0 610Z' fill='url(#l)'/>
+<path d='M1200 150L1000 205V525L1200 610Z' fill='url(#r)'/>
+<path d='M0 610L200 525H1000L1200 610V760H0Z' fill='url(#f)'/>
+<path d='M200 205H1000M200 525H1000M200 205V525M1000 205V525M0 150L200 205M1200 150L1000 205M0 610L200 525M1200 610L1000 525' stroke='#2c2c30' stroke-width='3' fill='none'/>
+<rect x='300' y='250' width='380' height='230' fill='#fff' opacity='.75' filter='url(#b)'/>
+<rect x='300' y='250' width='380' height='230' fill='url(#s)'/>
+<g filter='url(#t)'><path d='M300 430C318 404 334 412 346 396S372 380 392 402S420 392 440 408S470 380 500 398S540 386 560 404S600 390 626 406S660 396 680 410V480H300Z' fill='#7e8a86' opacity='.5'/>
+<path d='M300 452C340 444 380 450 430 442S540 450 600 444S660 448 680 446V480H300Z' fill='#6d7672' opacity='.45'/></g>
+<rect x='294' y='244' width='392' height='242' fill='none' stroke='#3a3a3e' stroke-width='4'/>
+<path d='M490 250V480M300 345H680' stroke='#e3e5e7' stroke-width='5'/>
+<path d='M490 250V480M300 345H680' stroke='#9c9ea2' stroke-width='1' transform='translate(2 2)'/>
+<rect x='300' y='250' width='380' height='230' fill='none' stroke='#e6e8ea' stroke-width='7'/>
+<rect x='780' y='300' width='130' height='225' fill='#56575b'/>
+<path d='M780 525V300H910V525' fill='none' stroke='#d4d5d8' stroke-width='5'/>
+<rect x='420' y='52' width='360' height='16' rx='8' fill='#fff' filter='url(#b)'/>
+<rect x='420' y='52' width='360' height='16' rx='8' fill='#fff'/>
+<rect x='300' y='540' width='380' height='160' fill='url(#g)'/>
+<path d='M490 540V700M300 600H680' stroke='#ffffff' stroke-width='4' opacity='.18'/>
+<rect x='780' y='532' width='130' height='120' fill='#000' opacity='.25'/>
+</g>
+</svg>`;
+
+export const ROOM_URL = `url("data:image/svg+xml;utf8,${encodeURIComponent(ROOM.replace(/\n/g, ''))}")`;
+if (typeof document !== 'undefined') document.documentElement.style.setProperty('--room', ROOM_URL);
+
 // ── Chip ──────────────────────────────────────────────────────────────────
 
 const CHIP = {
