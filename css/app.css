@@ -1210,74 +1210,31 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* ── App shell ────────────────────────────────────────────────────────────
-   The page itself never scrolls. Header, greeting and card stay put like
-   the chrome of a native app; only the list of rituals scrolls inside its
-   own pane, and only when it is longer than the space it has. */
+/* ── Native scrolling ─────────────────────────────────────────────────────
+   The whole screen scrolls like an iOS app, but only when there is more
+   than fits: no scrollbar, no rubber band (see "App feel"), and a navigation
+   bar that stays at the top. It is transparent at rest and turns solid with
+   a hairline once content slides beneath it. */
 
-html,
-body {
-  height: 100%;
-  overflow: hidden;
-}
-
-.app:not([hidden]) {
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  overflow: hidden;
-}
-
-.top { flex: none; }
-
-.layout {
-  flex: 1;
-  min-height: 0;
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 0;
+  background: rgba(10, 10, 11, 0);
+  box-shadow: 0 1px 0 rgba(236, 232, 225, 0);
+  transition: background-color 0.25s, box-shadow 0.25s;
+}
+.top.is-scrolled {
+  background: rgba(10, 10, 11, 0.97);
+  box-shadow: 0 1px 0 var(--line);
 }
 
-.stage { flex: none; }
-
-.today {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  margin-top: 26px;
-}
-
-.today-head { flex: none; }
-
-.today-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  padding-bottom: calc(28px + env(safe-area-inset-bottom));
-  /* rows fade out at the edges instead of being cut off */
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 36px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 36px), transparent 100%);
-}
-.today-scroll::-webkit-scrollbar { display: none; }
-
-.note { margin-top: 10px; }
+.layout { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
 
 @media (min-width: 960px) {
-  .layout {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr);
-    padding-bottom: 0;
-  }
-  .stage { position: static; align-self: start; }
-  .today { margin-top: 104px; }
+  .stage { top: 92px; }
 }
-
-.top { width: 100%; }
 
 /* Short phones (iPhone SE, mini): tighter chrome so the list keeps room. */
 @media (max-height: 760px) and (max-width: 959px) {
