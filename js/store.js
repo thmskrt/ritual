@@ -14,10 +14,51 @@ export function blankState(today = todayKey()) {
   };
 }
 
+// The first Ritual (still in the archiv-v1 branch) stored
+// {habits:[{id,name,created,done:{'YYYY-MM-DD':1}}]} under this key and its
+// preferences under 'ritual.prefs'. Its data is carried over once and the old
+// keys are left untouched, so going back to that version loses nothing.
+const LEGACY_KEY = 'ritual.v1';
+const LEGACY_PREFS = 'ritual.prefs';
+
+export function fromLegacy(old, prefs = {}) {
+  if (!old || !Array.isArray(old.habits)) return null;
+  const habits = old.habits
+    .filter((h) => h && typeof h.name === 'string' && isValidKey(h.created))
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map((h) => ({
+      id: typeof h.id === 'string' && h.id ? h.id : newId(),
+      name: h.name.slice(0, 60),
+      createdAt: h.created,
+      log: Object.fromEntries(
+        Object.entries(h.done ?? {}).filter(([k, v]) => isValidKey(k) && v).map(([k]) => [k, true]),
+      ),
+    }));
+  if (!habits.length) return null;
+  const firstHabit = habits.reduce((min, h) => (h.createdAt < min ? h.createdAt : min), habits[0].createdAt);
+  const since = isValidKey(prefs.since) && prefs.since < firstHabit ? prefs.since : firstHabit;
+  return sanitize({
+    onboarded: true,
+    profile: { name: '', since },
+    settings: { sound: true, haptics: prefs.haptics !== false },
+    habits,
+  });
+}
+
+function loadLegacy() {
+  try {
+    const old = JSON.parse(localStorage.getItem(LEGACY_KEY) || 'null');
+    const prefs = JSON.parse(localStorage.getItem(LEGACY_PREFS) || 'null') ?? {};
+    return fromLegacy(old, typeof prefs === 'object' ? prefs : {});
+  } catch {
+    return null;
+  }
+}
+
 export function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
+    if (!raw) return loadLegacy();
     return sanitize(JSON.parse(raw));
   } catch {
     return null;

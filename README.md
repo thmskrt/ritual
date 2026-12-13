@@ -32,6 +32,17 @@ Die Akzentfarbe der gesamten Oberfläche folgt der Stufe Ihrer Karte: Farbe wird
 - Jede Aufwertung wird einmal gefeiert. Bricht eine Serie, gibt es die Zeremonie beim
   erneuten Erreichen wieder.
 
+## Mehrere Personen
+
+Jeder, der den Link öffnet, bekommt seinen eigenen Tracker. Die Daten liegen im Browser
+des jeweiligen Geräts: kein Konto, kein Server, niemand sieht die Rituale anderer.
+Dafür wird nichts zwischen Geräten abgeglichen. Wer Handy und Laptop nutzt, führt zwei
+getrennte Karten; Export und Import in den Einstellungen übertragen den Stand von Hand.
+Wer Browserdaten löscht, löscht auch Ritual: vorher exportieren.
+
+Daten der ersten Ritual-Version (Branch `archiv-v1`, Schlüssel `ritual.v1`) werden beim
+ersten Start automatisch übernommen und bleiben zusätzlich unverändert liegen.
+
 ## Starten
 
 ```bash
