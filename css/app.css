@@ -358,33 +358,50 @@ ol { padding: 0; list-style: none; }
   mix-blend-mode: overlay;
   opacity: 0.2;
 }
-.card[data-finish='matte'] .card-texture { background-image: var(--tex-matte); opacity: 0.24; }
-.card[data-finish='brushed'] .card-texture { background-image: var(--tex-brushed); opacity: 0.42; }
-.card[data-finish='titanium'] .card-texture { background-image: var(--tex-brushed); opacity: 0.58; }
-.card[data-finish='lacquer'] .card-texture {
-  background-image: var(--tex-matte);
-  opacity: 0.4;
-  mix-blend-mode: soft-light;
-}
+/* polished: the grain only shows faintly, as fine scratches in the mirror */
+.card .card-texture { background-image: var(--tex-brushed); opacity: 0.08; }
+.card[data-finish='matte'] .card-texture { background-image: var(--tex-matte); opacity: 0.12; }
 
-/* The metal: one broad, soft reflection of the room, tinted by the metal's
-   own colour, that drifts across the surface as the card tilts. No streaks,
-   no lines: just the way a polished slab takes the light. */
+/* The mirror. A polished slab reflects the room in front of it: a bright
+   window, the pale wall around it, the line where wall meets floor. That reflection is painted here as soft shapes on a field far
+   larger than the card, and it slides as the card tilts (a mirror turns its
+   reflection through twice the angle) and as the page scrolls past. Light
+   and dark run almost from white to black, which is what reads as mirror
+   rather than satin. */
 .card-metal {
-  --m: color-mix(in oklab, var(--ink), white 40%);
+  --mx: calc(50% - (var(--lx) - 0.3) * 46% + var(--scroll, 0) * 0.04%);
+  --my: calc(46% - (var(--ly) - 0.2) * 40% - var(--scroll, 0) * 0.09%);
   background:
-    radial-gradient(120% 150% at calc(var(--lx) * 100%) calc(var(--ly) * 100%),
-      color-mix(in srgb, var(--m) 55%, transparent) 0%,
-      color-mix(in srgb, var(--m) 22%, transparent) 34%,
-      transparent 68%),
-    linear-gradient(180deg, color-mix(in srgb, var(--m) 10%, transparent), transparent 50%, rgba(0, 0, 0, 0.25));
-  mix-blend-mode: screen;
-  opacity: var(--shine, 0.5);
+    radial-gradient(15% 9% at 36% 33%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.7) 30%, rgba(255, 255, 255, 0.2) 62%, transparent 80%),
+    radial-gradient(26% 16% at 80% 26%, rgba(235, 235, 238, 0.55), transparent 72%),
+    radial-gradient(40% 12% at 20% 64%, rgba(200, 200, 204, 0.35), transparent 72%),
+    linear-gradient(180deg,
+      #2c2c2f 0%, #57575b 18%, #a7a7ab 33%, #c9c9cc 40%, #85858a 47.5%,
+      #232326 50%, #3d3d41 56%, #66666b 63%, #2a2a2d 76%, #131315 100%);
+  background-size: 260% 260%;
+  background-position: var(--mx) var(--my);
+  background-repeat: no-repeat;
+  opacity: var(--mirror, 0.86);
 }
-.card[data-finish='matte'] .card-metal { --shine: 0.42; }
-.card[data-finish='brushed'] .card-metal { --shine: 0.62; }
-.card[data-finish='titanium'] .card-metal { --shine: 0.72; }
-.card[data-finish='lacquer'] .card-metal { --shine: 0.6; }
+/* the metal tints its reflection with its own colour: blue for sapphire,
+   red for ruby, gold for onyx. A colour blend keeps the mirror's light and
+   dark and takes only the hue. */
+.card-tint {
+  background: linear-gradient(152deg, color-mix(in oklab, var(--ink), var(--base-a) 35%), var(--base-a));
+  mix-blend-mode: color;
+  opacity: var(--tinting, 0.85);
+}
+/* and the deepest shade of the card's lacquer sits in the darks */
+.card-tint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(152deg, var(--base-a), var(--base-b));
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+}
+.card[data-tier='0'] { --tinting: 0.35; --mirror: 0.78; }
+.card[data-tier='6'] { --tinting: 1; }
 
 .card-rosette {
   inset: auto;
@@ -447,11 +464,13 @@ ol { padding: 0; list-style: none; }
   grid-template-columns: 1fr auto;
   grid-template-rows: auto 1fr auto auto;
   padding: 6.6cqw 7.4cqw 6.4cqw;
+  /* printed onto the mirror: crisp, with a hard dark edge so it reads over
+     the bright parts of the reflection as well as the dark */
+  color: color-mix(in oklab, var(--ink), white 28%);
   text-shadow:
-    0 -1px 0 rgba(0, 0, 0, 0.55),
-    0 1px 0 rgba(255, 255, 255, 0.05),
-    0 0 1.4cqw var(--base-b),
-    0 0 2.6cqw var(--base-b);
+    0 1px 0 rgba(0, 0, 0, 0.55),
+    0 0 1px rgba(0, 0, 0, 0.7),
+    0 0 0.5px rgba(0, 0, 0, 0.6);
 }
 
 .card-brand {
@@ -499,7 +518,7 @@ ol { padding: 0; list-style: none; }
   font-weight: 300;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
-  color: var(--ink);
+  color: inherit;
 }
 
 .card-num-label {
