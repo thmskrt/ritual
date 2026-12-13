@@ -29,6 +29,7 @@
       <button class="icon-btn" id="open-settings" type="button" aria-label="Einstellungen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
       </button>
+      <div class="top-flash" id="top-flash" aria-hidden="true"><span class="label" id="flash-kicker"></span><b id="flash-value"></b></div>
     </header>
 
     <main class="layout">
@@ -57,7 +58,7 @@
       <section class="today" aria-labelledby="today-title">
         <div class="today-head">
           <h2 class="label" id="today-title">Heute</h2>
-          <span class="today-count" id="today-count"></span>
+          <span class="today-count" id="today-count"><b id="today-done"></b> von <span id="today-total"></span></span>
         </div>
         <ol class="rituals" id="rituals"></ol>
         <div class="empty" id="empty" hidden>
@@ -171,9 +172,11 @@
 
   <!-- Upgrade ceremony ─────────────────────────────────────────────────── -->
   <div class="ceremony" id="ceremony" hidden role="dialog" aria-modal="true" aria-labelledby="cer-title">
+    <div class="ceremony-flood" aria-hidden="true"></div>
     <div class="ceremony-inner">
       <span class="label ceremony-kicker" id="cer-kicker"></span>
       <div class="ceremony-object" id="cer-object"></div>
+      <div class="ceremony-steps" id="cer-steps" aria-hidden="true"></div>
       <h2 class="ceremony-title" id="cer-title"></h2>
       <p class="ceremony-sub" id="cer-sub"></p>
       <p class="ceremony-line" id="cer-line"></p>

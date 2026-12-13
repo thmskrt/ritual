@@ -1,8 +1,8 @@
-import { todayKey, addDays, formatLong, formatShort, memberSince, hoursUntilMidnight, weekdayIndex, monthShort } from './dates.js';
+import { todayKey, addDays, formatLong, formatShort, memberSince, msUntilMidnight, weekdayIndex, monthShort } from './dates.js';
 import { TIERS, MAX_TIER, tierIndex, tierProgress } from './tiers.js';
 import { habitStreak, cardStreak, canToggle, bestRun, totalDone, habitDoneFn, dayCompleteFn, firstDayOf } from './streak.js';
 import { load, save, blankState, sanitize, clear, newId } from './store.js';
-import { createCard, TEXTURES, rosetteURL } from './card.js';
+import { createCard, TEXTURES, rosetteURL, requestMotion } from './card.js';
 import { setOdometer } from './odometer.js';
 import { feedback, configureFeedback } from './sound.js';
 
@@ -13,6 +13,54 @@ root.style.setProperty('--tex-brushed', TEXTURES.brushed);
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion.matches ? Math.min(ms, 30) : ms));
+
+// Restart a one-shot CSS animation by re-adding its class, and take the class
+// off again once it has played so a later re-render cannot replay it.
+function replay(el, cls, ms) {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  clearTimeout(el[`_${cls}`]);
+  el[`_${cls}`] = setTimeout(() => el.classList.remove(cls), ms);
+}
+
+// Hairline rings that run outwards from an element: the shock of a stamp.
+function shock(el, n = 2, { scale = 2.4, step = 0.45, gap = 90, dur = 700, radius = '50%' } = {}) {
+  if (!el || reduceMotion.matches) return;
+  for (let i = 0; i < n; i++) {
+    const r = document.createElement('i');
+    r.className = 'shock';
+    r.setAttribute('aria-hidden', 'true');
+    r.style.setProperty('--s', String(scale + i * step));
+    r.style.borderRadius = radius;
+    r.style.animationDuration = `${dur}ms`;
+    r.style.animationDelay = `${i * gap}ms`;
+    el.appendChild(r);
+    setTimeout(() => r.remove(), dur + i * gap + 60);
+  }
+}
+
+function countUp(el, to, dur = 900) {
+  if (reduceMotion.matches || to <= 0) {
+    el.textContent = String(to);
+    return;
+  }
+  const t0 = performance.now();
+  el.textContent = '0';
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur);
+    el.textContent = String(Math.round(to * (1 - (1 - k) ** 4)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function clockText(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const two = (n) => String(n).padStart(2, '0');
+  return `${two(Math.floor(t / 3600))}:${two(Math.floor((t % 3600) / 60))}:${two(t % 60)}`;
+}
 
 let state = load();
 let today = todayKey();
@@ -101,6 +149,9 @@ function render() {
     since: memberSince(state.profile.since),
     streak: snap.card.count,
   });
+  const total = state.habits.length;
+  const doneToday = state.habits.filter((h) => snap.habits[h.id].todayDone).length;
+  mainCard.charge(total ? doneToday / total : 0);
 
   renderStatus(snap);
   renderRisk(snap);
@@ -113,15 +164,22 @@ function renderStatus(snap) {
   $('#status-now').textContent = TIERS[p.idx].name;
   $('#status-fill').style.setProperty('--p', p.ratio);
 
+  // the next card's colour bleeds into the track as it comes within reach
+  const btn = $('#open-status');
   let text;
   if (p.next === null) {
     $('#status-next').textContent = '';
+    btn.classList.remove('is-close');
     text = 'Höchste Stufe. Darüber gibt es nichts.';
   } else {
     const next = TIERS[p.next].name;
     $('#status-next').textContent = next;
+    btn.style.setProperty('--next-ink', TIERS[p.next].ink);
+    btn.classList.toggle('is-close', p.remaining <= 3);
     if (p.remaining === 1 && !c.todayDone && !c.yesterdayOpen && state.habits.length) {
       text = `${next} ist heute erreichbar.`;
+    } else if (p.remaining === 1 && c.todayDone && !c.atRisk) {
+      text = `Morgen erreichen Sie ${next}.`;
     } else {
       text = `Noch ${days(p.remaining)} bis ${next}.`;
     }
@@ -140,9 +198,12 @@ function renderRisk(snap) {
   const c = snap.card;
   if (c.atRisk) {
     el.hidden = false;
-    el.textContent = `Gestern ist noch offen. Ihre Serie von ${daysDat(c.count)} hält bis Mitternacht, danach beginnt sie neu. Tragen Sie unten nach, was fehlt.`;
+    el.innerHTML = '<span class="risk-text"></span><span class="risk-clock"><b data-clock></b><span class="label">bis Mitternacht</span></span>';
+    $('.risk-text', el).textContent = `Gestern ist noch offen. Tragen Sie unten nach, was fehlt, sonst beginnt Ihre Serie von ${daysDat(c.count)} neu.`;
+    tickClocks();
   } else {
     el.hidden = true;
+    el.textContent = '';
   }
 }
 
@@ -198,11 +259,10 @@ function updateRow(li, h, s) {
   const canCatch = s.yesterdayOpen && canToggle(h, yesterday, today);
   cu.hidden = !canCatch;
   if (canCatch) {
-    const hrs = hoursUntilMidnight();
     cu.classList.toggle('is-risk', s.atRisk);
     cu.innerHTML = s.atRisk
-      ? `Gestern nachtragen <small>Serie von ${s.count} hält noch ${hrs} Std.</small>`
-      : `Gestern nachtragen <small>noch ${hrs} Std. möglich</small>`;
+      ? `Gestern nachtragen <small>Serie von ${s.count} fällt in <span data-clock></span></small>`
+      : `Gestern nachtragen <small>noch <span data-clock></span> möglich</small>`;
     cu.setAttribute('aria-label', `${h.name}: gestern als erledigt nachtragen`);
   }
 }
@@ -222,8 +282,28 @@ function renderList(snap) {
 
   $('#empty').hidden = state.habits.length > 0;
   const done = state.habits.filter((h) => snap.habits[h.id].todayDone).length;
-  $('#today-count').innerHTML = state.habits.length ? `<b>${done}</b> von ${state.habits.length}` : '';
+  $('#today-count').hidden = !state.habits.length;
+  setOdometer($('#today-done'), done, 1);
+  $('#today-total').textContent = state.habits.length;
+  tickClocks();
 }
+
+// Countdowns to midnight, wherever a streak is about to fall.
+function tickClocks() {
+  const clocks = document.querySelectorAll('[data-clock]');
+  if (!clocks.length) return;
+  const ms = msUntilMidnight();
+  const text = clockText(ms);
+  clocks.forEach((el) => {
+    el.textContent = text;
+    el.closest('.risk, .catchup')?.classList.toggle('is-critical', ms < 3_600_000);
+  });
+}
+
+setInterval(() => {
+  if (todayKey() !== today) checkDay();
+  else tickClocks();
+}, 1000);
 
 // ── Checking off ──────────────────────────────────────────────────────────
 
@@ -261,12 +341,7 @@ function toggle(id, key) {
   persist();
 
   const li = $(`.ritual[data-id="${CSS.escape(id)}"]`);
-  if (!wasDone && key === today && li) {
-    const seal = $('.seal', li);
-    seal.classList.remove('just');
-    void seal.offsetWidth;
-    seal.classList.add('just');
-  }
+  if (!wasDone && li) fire(li, key === today);
 
   render();
 
@@ -275,32 +350,80 @@ function toggle(id, key) {
     return;
   }
 
-  feedback.check();
+  // every ritual of the day rings a step higher than the one before
+  const due = state.habits.filter((x) => x.createdAt <= key);
+  feedback.check(due.filter((x) => x.log[key] === true).length, due.length);
+
   const yesterday = addDays(today, -1);
   const cardRescued = key === yesterday && before.card.atRisk && !after.card.atRisk;
   const habitRescued = key === yesterday && before.habits[id].atRisk && !after.habits[id].atRisk;
   const dayDone = !before.card.todayDone && after.card.todayDone;
 
   if (queue.length) {
+    if (dayDone) setTimeout(() => replay($('.card-wrap'), 'kick', 600), 120);
     setTimeout(() => runCeremonies(queue), reduceMotion.matches ? 0 : 650);
   } else if (cardRescued) {
     setTimeout(() => {
       feedback.rescue();
       mainCard.sweep();
-      showNote(`Serie gerettet. ${days(after.card.count)}.`);
+      replay($('.card-wrap'), 'kick', 600);
+      announce('Serie gerettet', days(after.card.count), `Serie gerettet. ${days(after.card.count)}.`);
     }, 260);
   } else if (dayDone) {
+    // the card lifts and comes down hard: the day is complete
     setTimeout(() => {
-      feedback.dayComplete();
-      mainCard.sweep();
-      const pick = TURNDOWN[Math.floor(Math.random() * TURNDOWN.length)];
-      showNote(after.card.atRisk ? 'Heute vollzählig. Gestern fehlt noch.' : pick(after.card.count));
-    }, 260);
-  } else if (habitRescued) {
-    setTimeout(() => {
-      feedback.rescue();
-      showNote(`${h.name}: Serie gerettet.`);
-    }, 220);
+      replay($('.card-wrap'), 'slam', 800);
+      setTimeout(() => {
+        feedback.dayComplete();
+        mainCard.sweep();
+        replay($('.layout'), 'shake', 500);
+        const pick = TURNDOWN[Math.floor(Math.random() * TURNDOWN.length)];
+        if (after.card.atRisk) announce('Heute vollzählig', 'Gestern offen', 'Heute vollzählig. Gestern fehlt noch.');
+        else announce('Vollzählig', `Tag ${after.card.count}`, pick(after.card.count));
+      }, reduceMotion.matches ? 0 : 390);
+    }, 180);
+  } else {
+    setTimeout(() => replay($('.card-wrap'), 'kick', 600), 120);
+    if (habitRescued) {
+      setTimeout(() => {
+        feedback.rescue();
+        showNote(`${h.name}: Serie gerettet.`);
+      }, 220);
+    }
+  }
+}
+
+// The chain reaction of a check: the seal is struck, a shock runs out of it,
+// the row floods with the tier's colour, the dotted leader burns through to
+// a solid line and the streak jumps.
+function fire(li, isToday) {
+  const origin = isToday ? $('.seal', li) : $('.catchup', li);
+  if (origin && !reduceMotion.matches) {
+    const o = origin.getBoundingClientRect();
+    const r = li.getBoundingClientRect();
+    li.style.setProperty('--ox', `${o.left + o.width / 2 - r.left}px`);
+    li.style.setProperty('--oy', `${o.top + o.height / 2 - r.top}px`);
+  }
+  replay(li, 'is-firing', 900);
+  if (isToday) {
+    const seal = $('.seal', li);
+    replay(seal, 'just', 700);
+    shock(seal, 2);
+  }
+  replay($('.ritual-streak', li), 'punch', 700);
+}
+
+// Good news goes where the eye is: under the card if it is in view, otherwise
+// into the navigation bar, which is always on screen.
+function announce(kicker, value, sentence) {
+  const r = $('#card').getBoundingClientRect();
+  const barBottom = $('.top').getBoundingClientRect().bottom;
+  if (r.top + r.height * 0.6 > barBottom && r.top < innerHeight - r.height * 0.4) {
+    showNote(sentence);
+  } else {
+    $('#flash-kicker').textContent = kicker;
+    $('#flash-value').textContent = value;
+    replay($('#top-flash'), 'is-on', 2800);
   }
 }
 
@@ -320,6 +443,8 @@ function ceremony(c) {
     const habit = c.kind === 'habit' ? state.habits.find((h) => h.id === c.id) : null;
 
     el.style.setProperty('--cer-ink', to.ink);
+    el.style.setProperty('--cer-base', to.base[0]);
+    el.style.setProperty('--cer-base-b', to.base[1]);
     el.style.setProperty('--cer-rosette', `url("${rosetteURL(Math.max(1, to.rings), to.ink)}")`);
 
     const kicker = $('#cer-kicker');
@@ -336,12 +461,19 @@ function ceremony(c) {
     line.textContent = to.line;
     ok.textContent = habit ? 'Weiter' : 'Karte entgegennehmen';
 
+    // one stone per tier above Guest; the new one is set during the reveal
+    const steps = $('#cer-steps');
+    steps.innerHTML = TIERS.slice(1)
+      .map((_, i) => `<i class="${i + 1 < c.to ? 'on' : i + 1 === c.to ? 'new' : ''}"></i>`)
+      .join('');
+
     kicker.dataset.step = 1;
     object.dataset.step = 2;
     title.dataset.step = 3;
-    sub.dataset.step = 4;
-    line.dataset.step = 5;
-    ok.dataset.step = 6;
+    steps.dataset.step = 4;
+    sub.dataset.step = 5;
+    line.dataset.step = 6;
+    ok.dataset.step = 7;
 
     object.innerHTML = '<div></div>';
     const card = createCard(object.firstElementChild);
@@ -351,21 +483,35 @@ function ceremony(c) {
     card.update({ ...data, tier: Math.min(c.from, c.to - 1), streak: c.count });
 
     el.hidden = false;
-    el.classList.remove('is-on');
+    el.classList.remove('is-on', 'is-bang');
     void el.offsetWidth;
     el.classList.add('is-on');
 
+    // The old card trembles while its edge charges up, then turns over and
+    // comes back as the new one in a flood of its colour.
     const inner = object.firstElementChild;
     (async () => {
-      await wait(1000);
+      await wait(850);
+      inner.classList.add('is-charging');
+      card.charge(1);
+      feedback.tension(reduceMotion.matches ? 0 : 820);
+      await wait(820);
+      inner.classList.remove('is-charging');
       inner.classList.add('flip-out');
-      await wait(480);
+      await wait(130);
       card.update({ ...data, tier: c.to, streak: c.count });
       inner.classList.remove('flip-out');
       inner.classList.add('flip-in');
+      const r = object.getBoundingClientRect();
+      el.style.setProperty('--fx', `${r.left + r.width / 2}px`);
+      el.style.setProperty('--fy', `${r.top + r.height / 2}px`);
+      el.classList.add('is-bang');
       feedback.upgrade();
+      shock(object, 3, { scale: 1.06, step: 0.06, gap: 90, dur: 650, radius: '4.6% / 7.3%' });
       await wait(650);
       card.sweep();
+      await wait(320);
+      feedback.stamp();
     })();
 
     const done = () => {
@@ -383,7 +529,7 @@ function ceremony(c) {
     };
     ok.addEventListener('click', done);
     document.addEventListener('keydown', onKey);
-    setTimeout(() => ok.focus({ preventScroll: true }), reduceMotion.matches ? 0 : 2400);
+    setTimeout(() => ok.focus({ preventScroll: true }), reduceMotion.matches ? 0 : 3200);
   });
 }
 
@@ -391,8 +537,76 @@ function ceremony(c) {
 
 function openSheet(id) {
   const d = document.getElementById(id);
+  clearTimeout(d._drop);
+  d.style.transform = '';
+  d.style.transition = '';
   if (!d.open) d.showModal();
   return d;
+}
+
+// Sheets follow the finger down and close when thrown, as on iOS.
+function attachSheetDrag(d) {
+  let startY = 0;
+  let lastY = 0;
+  let lastT = 0;
+  let v = 0;
+  let dy = 0;
+  let armed = false;
+  let dragging = false;
+
+  d.addEventListener('touchstart', (e) => {
+    armed = e.touches.length === 1 && d.scrollTop <= 0 && matchMedia('(max-width: 699px)').matches;
+    dragging = false;
+    startY = lastY = e.touches[0].clientY;
+    lastT = e.timeStamp;
+    dy = 0;
+    v = 0;
+  }, { passive: true });
+
+  d.addEventListener('touchmove', (e) => {
+    if (!armed) return;
+    const y = e.touches[0].clientY;
+    if (!dragging) {
+      if (y - startY > 6 && d.scrollTop <= 0) {
+        dragging = true;
+        d.classList.add('is-dragging');
+      } else if (y - startY < -6) {
+        armed = false;
+        return;
+      } else {
+        return;
+      }
+    }
+    e.preventDefault();
+    dy = Math.max(0, y - startY);
+    v = (y - lastY) / Math.max(1, e.timeStamp - lastT);
+    lastY = y;
+    lastT = e.timeStamp;
+    d.style.transform = `translateY(${dy}px)`;
+  }, { passive: false });
+
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    armed = false;
+    d.classList.remove('is-dragging');
+    if (dy > Math.min(140, d.offsetHeight * 0.28) || v > 0.55) {
+      d.style.transition = 'transform 0.26s cubic-bezier(0.3, 0.6, 0.4, 1), opacity 0.26s';
+      d.style.transform = `translateY(${d.offsetHeight}px)`;
+      feedback.soft();
+      d._drop = setTimeout(() => {
+        d.close();
+        d._drop = setTimeout(() => {
+          d.style.transform = '';
+          d.style.transition = '';
+        }, 500);
+      }, 240);
+    } else {
+      d.style.transform = '';
+    }
+  };
+  d.addEventListener('touchend', end);
+  d.addEventListener('touchcancel', end);
 }
 
 document.querySelectorAll('dialog.sheet').forEach((d) => {
@@ -400,6 +614,7 @@ document.querySelectorAll('dialog.sheet').forEach((d) => {
     if (e.target === d) d.close();
     if (e.target.closest('[data-close]')) d.close();
   });
+  attachSheetDrag(d);
 });
 
 // add
@@ -476,6 +691,7 @@ function openHabit(id) {
   openHabitId = id;
   renderHabitSheet();
   openSheet('sheet-habit');
+  document.querySelectorAll('#habit-body .hd-stat b').forEach((b) => countUp(b, Number(b.textContent)));
 }
 
 function renderHabitSheet() {
@@ -532,7 +748,7 @@ function renderHabitSheet() {
     if (d < h.createdAt || d > today) cls.push('void');
     else if (isDone(d)) cls.push('on');
     if (d === today) cls.push('is-today');
-    cells += `<i class="${cls.join(' ')}"></i>`;
+    cells += `<i class="${cls.join(' ')}" style="--c:${Math.floor(i / 7)}"></i>`;
   }
   log.innerHTML = cells;
   $('.hd-caption span:last-child', body).textContent = `16 Wochen · seit ${monthShort(start)}`;
@@ -656,6 +872,10 @@ $('#reset').addEventListener('click', (e) => {
 
 // ── List interactions ─────────────────────────────────────────────────────
 
+$('#rituals').addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.seal, .catchup')) feedback.press();
+});
+
 $('#rituals').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
@@ -758,6 +978,7 @@ function showApp() {
     $('#card').addEventListener('click', () => {
       mainCard.sweep();
       feedback.soft();
+      requestMotion();
     });
   }
   app.classList.add('is-entering');
@@ -776,7 +997,6 @@ function checkDay() {
   render();
 }
 
-setInterval(checkDay, 60_000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) checkDay();
 });

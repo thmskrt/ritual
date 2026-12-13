@@ -102,3 +102,27 @@ SF Pro übernimmt Archivo in normaler Breite. Außerdem Haarlinien statt Kästen
 Menükarten-Leitpunkte zwischen Ritual und Serie, eine echte Guilloche-Gravur, die mit
 jeder Stufe um einen Ring wächst, eine eigene Farbe je Stufe und ein Ton wie an der
 Rezeption eines guten Hotels.
+
+## Rückmeldung
+
+Jede Handlung bekommt eine körperliche Antwort, ohne Konfetti, Leuchten oder Emoji:
+Metall, Prägung und Mechanik.
+
+- **Abhaken:** Das Siegel wird eingeschlagen, eine Druckwelle läuft heraus, die Zeile
+  färbt sich kurz in der Farbe der Stufe, die Punktlinie brennt zu einer durchgehenden
+  Linie durch und die Serie springt. Jedes weitere Ritual des Tages klingt einen Ton höher.
+- **Die Karte lädt sich auf:** Der Fortschritt des Tages läuft als Gravurlinie um den
+  Kartenrand. Ist sie geschlossen, hebt sich die Karte und schlägt auf; der Bildschirm
+  bebt kurz. Ist die Karte gerade nicht zu sehen, meldet die Leiste oben den Tag.
+- **Aufstieg:** Die alte Karte zittert unter Last, während sich ihr Rand auflädt. Dann
+  dreht sie sich, die neue Farbe flutet den Bildschirm, der Name der Stufe schlägt ein und
+  der nächste Stein wird gesetzt.
+- **Spannung:** Droht eine Serie zu fallen, läuft ein Countdown bis Mitternacht mit
+  Sekunden. Rückt die nächste Stufe auf drei Tage heran, zieht ihre Farbe in die Leiste.
+- **App-Gefühl:** Blätter lassen sich nach unten wegwischen, Zahlen zählen hoch, und auf
+  dem Telefon folgt der Glanz der Karte der Neigung des Geräts (auf dem iPhone nach einem
+  Tipp auf die Karte und einer Freigabe).
+- **Haptik auf dem iPhone:** Safari kennt keine Vibration. Seit iOS 18 löst ein
+  verborgener Systemschalter die Haptik aus; andere Telefone vibrieren direkt.
+
+Wer „Bewegung reduzieren“ eingestellt hat, bekommt alle Rückmeldungen ohne Bewegung.
