@@ -121,7 +121,8 @@ const EDGE = (() => {
 const SURFACE = `
   <div class="card-body"></div>
   <div class="card-texture"></div>
-  <div class="card-metal"></div>`;
+  <div class="card-metal"></div>
+  <div class="card-tint"></div>`;
 const GLOSS = `
   <div class="card-sheen"></div>
   <div class="card-glass"></div>
@@ -361,6 +362,22 @@ function attachMotion(card, els) {
     ry.to(t.ry);
   }
   card._gyro = () => { if (!hover && !dragging) home(); };
+
+  // a mirror carried past the room shows the room moving: as the page
+  // scrolls, the reflection slides with it (only repainted on real change)
+  let lastScroll = -1;
+  const applyScroll = () => {
+    if (!card.isConnected) { window.removeEventListener('scroll', onScroll); return; }
+    const r = card.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    const v = Math.round(r.top);
+    if (Math.abs(v - lastScroll) < 2) return;
+    lastScroll = v;
+    els.front.style.setProperty('--scroll', String(v));
+  };
+  const onScroll = () => schedule(applyScroll);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
   tiltCards.add(card);
   card.classList.add('is-live');
 
