@@ -790,3 +790,10 @@ const topLevel = (() => { try { return window.self === window.top; } catch { ret
 if (topLevel && 'serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.)/)) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+// App feel: Safari ignores user-scalable=no, so pinch zoom is stopped here,
+// and long presses outside text fields open no context menu.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('contextmenu', (e) => {
+  if (!e.target.closest('input, textarea')) e.preventDefault();
+});
