@@ -149,12 +149,11 @@ bestimmt, ist ein Bruchteil von π:
 | Deckkraft | 1/π, 1/π², 1/π³ | ruhige Ebenen, Haarlinien |
 | Schrift | 13 px · (√(π/2))ⁿ | Größenstufen |
 
-- **Die Karte:** poliertes Metall, spiegelnd wie ein Spiegel. Sie spiegelt einen scharf
-  gezeichneten Raum: Deckenleuchte, Fenster mit hellem Rahmen und Bäumen dahinter, Tür,
-  Seitenwände in Perspektive und ein glänzender Boden, der das Fenster spiegelt. Die Spiegelung
-  wandert beim Neigen und beim Scrollen, wie bei einer echten Karte, die man durch
-  den Raum bewegt. Jede Stufe färbt den Spiegel in ihrem Metall: bläulich bei Saphir,
-  rötlich bei Rubin, golden bei Onyx. Schrift und Gravur sind scharf aufgedruckt.
+- **Die Karte:** poliertes Metall, spiegelnd wie Chrom unter Studiolicht: große helle
+  Flächen mit scharfen Kanten, tiefes Dunkel dazwischen, nichts Erkennbares darin. Die
+  Spiegelung wandert beim Neigen und beim Scrollen. Jede Stufe färbt den Spiegel in
+  ihrem Metall: bläulich bei Saphir, rötlich bei Rubin, golden bei Onyx. Schrift und
+  Gravur sind scharf aufgedruckt.
 - **Bewegen:** Die Karte lässt sich greifen und neigen, höchstens um 15°; zur Grenze
   hin gibt sie nach wie ein Gummiband. Losgelassen schwingt sie mit dem Schwung des
   Fingers zurück. Unberührt liegt sie still und kostet keine Rechenzeit.
