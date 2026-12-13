@@ -168,4 +168,8 @@ geschlossen, wie die Rituale dieses Tages gehalten wurden; ein voller Kreis für
 einen vollzähligen Tag. Darüber stehen die vollzähligen Tage des Monats, die Quote
 und die aktuelle Serie.
 
+Unter „Heute“ steht die laufende Woche als sieben Ringe nach demselben Prinzip.
+Nur Licht, keine Farbe: gehaltene Tage leuchten weiß, heute trägt einen hellen Ring.
+Ein Tipp darauf öffnet ebenfalls die Bilanz.
+
 Wer „Bewegung reduzieren“ eingestellt hat, bekommt alle Rückmeldungen ohne Bewegung.
