@@ -318,7 +318,30 @@ function renderList(snap) {
   $('#today-count').hidden = !state.habits.length;
   setOdometer($('#today-done'), done, 1);
   $('#today-total').textContent = state.habits.length;
+  renderWeek();
   tickClocks();
+}
+
+// the week so far: one ring per day, drawn as far as that day was kept
+function renderWeek() {
+  const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  const week = $('#week');
+  week.hidden = !state.habits.length;
+  const monday = addDays(today, -weekdayIndex(today));
+  if (week.dataset.monday !== monday) {
+    week.dataset.monday = monday;
+    week.innerHTML = WD.map((d, i) => `<span class="wk"><small>${d}</small><i style="--i:${i}"><b>${Number(addDays(monday, i).slice(8))}</b></i></span>`).join('');
+  }
+  week.querySelectorAll('.wk').forEach((el, i) => {
+    const key = addDays(monday, i);
+    const sc = key > today ? null : dayScore(key);
+    el.classList.toggle('is-today', key === today);
+    el.classList.toggle('is-future', key > today);
+    el.classList.toggle('is-full', sc === 1);
+    const p = (sc ?? 0).toFixed(3);
+    const ring = el.querySelector('i');
+    if (ring.style.getPropertyValue('--p') !== p) requestAnimationFrame(() => ring.style.setProperty('--p', p));
+  });
 }
 
 // Countdowns to midnight, wherever a streak is about to fall.
@@ -808,11 +831,13 @@ function dayScore(key) {
   return due ? done / due : null;
 }
 
-$('#open-calendar').addEventListener('click', () => {
+function openCalendar() {
   calMonth = ym(today);
   renderCalendar();
   openSheet('sheet-calendar');
-});
+}
+$('#open-calendar').addEventListener('click', openCalendar);
+$('#week').addEventListener('click', openCalendar);
 $('#cal-prev').addEventListener('click', () => {
   if (calMonth > firstMonth()) { calMonth = shiftMonth(calMonth, -1); renderCalendar(); feedback.soft(); }
 });
