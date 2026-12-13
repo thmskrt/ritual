@@ -1,5 +1,26 @@
-// Rolling digits. Each digit is a vertical strip 0–9 that slides into place,
-// so a streak going from 29 to 30 visibly turns over like a mechanical counter.
+// Rolling digits. Each digit is a drum 0–9 driven by a spring, so a streak
+// going from 29 to 30 visibly turns over like a mechanical counter: it
+// carries momentum, runs a touch past its mark and settles back.
+
+import { Spring } from './spring.js';
+
+// the drum: 9 above the 0 and a 0 below the 9, so an overshoot shows the
+// neighbouring figure instead of empty space
+const DRUM = [9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+const STEP = 100 / DRUM.length;
+
+function drum(col) {
+  const strip = document.createElement('span');
+  strip.className = 'odo-s';
+  for (const n of DRUM) {
+    const s = document.createElement('span');
+    s.textContent = n;
+    strip.appendChild(s);
+  }
+  col.appendChild(strip);
+  strip._spring = null;
+  return strip;
+}
 
 export function setOdometer(el, value, minDigits = 1) {
   const text = String(Math.max(0, value | 0)).padStart(minDigits, '0');
@@ -17,14 +38,7 @@ export function setOdometer(el, value, minDigits = 1) {
       const col = document.createElement('span');
       col.className = 'odo-d';
       col.setAttribute('aria-hidden', 'true');
-      const strip = document.createElement('span');
-      strip.className = 'odo-s';
-      for (let n = 0; n <= 9; n++) {
-        const s = document.createElement('span');
-        s.textContent = n;
-        strip.appendChild(s);
-      }
-      col.appendChild(strip);
+      drum(col);
       el.appendChild(col);
     }
   }
@@ -33,6 +47,19 @@ export function setOdometer(el, value, minDigits = 1) {
   const firstSignificant = Math.min(text.search(/[1-9]/) === -1 ? text.length - 1 : text.search(/[1-9]/), text.length - 1);
   el.querySelectorAll(':scope > .odo-d').forEach((col, i) => {
     col.classList.toggle('lead', i < firstSignificant);
-    col.firstElementChild.style.transform = `translateY(${-Number(text[i]) * 10}%)`;
+    const strip = col.firstElementChild;
+    const digit = Number(text[i]);
+    if (!strip._spring) {
+      strip._spring = new Spring(digit, {
+        response: 0.62,
+        bounce: 0.24,
+        precision: 0.002,
+        onUpdate: (v) => {
+          strip.style.transform = `translateY(${-(v + 1) * STEP}%)`;
+        },
+      }).set(digit);
+    } else {
+      strip._spring.to(digit);
+    }
   });
 }
