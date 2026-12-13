@@ -180,53 +180,47 @@ function renderStatus(snap) {
   const cur = TIERS[p.idx];
   const next = p.next === null ? null : TIERS[p.next];
   const btn = $('#open-status');
+  const to = next ?? cur;
   btn.style.setProperty('--now-ink', cur.ink);
   btn.style.setProperty('--now-a', cur.base[0]);
   btn.style.setProperty('--now-b', cur.base[1]);
-  btn.style.setProperty('--next-ink', (next ?? cur).ink);
-  btn.style.setProperty('--next-a', (next ?? cur).base[0]);
+  btn.style.setProperty('--next-ink', to.ink);
+  btn.style.setProperty('--next-a', to.base[0]);
+  btn.style.setProperty('--next-b', to.base[1]);
   btn.classList.toggle('is-max', !next);
   btn.classList.toggle('is-close', !!next && p.remaining <= 3);
-  $('#status-now').textContent = cur.name;
+  $('#status-next').textContent = to.name;
 
   const bar = $('#status-bar');
   let segs;
   let fill;
-  let text;
   if (!next) {
-    $('#status-kicker').textContent = 'Höchste Stufe';
-    $('#status-next').textContent = cur.name;
-    setOdometer($('#status-left'), c.count, 1);
-    $('#status-unit').textContent = c.count === 1 ? 'Tag' : 'Tage';
+    $('#status-left').textContent = '';
+    $('#status-unit').textContent = 'Höchste Stufe';
     segs = 12;
     fill = () => 1;
-    text = 'Darüber gibt es nichts.';
   } else {
-    $('#status-kicker').textContent = 'Nächste Stufe';
-    $('#status-next').textContent = next.name;
     setOdometer($('#status-left'), p.remaining, 1);
-    $('#status-unit').textContent = p.remaining === 1 ? 'Tag' : 'Tage';
+    let unit = p.remaining === 1 ? 'Tag' : 'Tage';
+    if (p.remaining === 1 && !c.todayDone && !c.yesterdayOpen && state.habits.length) unit = 'Tag, heute erreichbar';
+    $('#status-unit').textContent = unit;
     const span = next.days - cur.days;
     const done = c.count - cur.days;
     segs = span <= 16 ? span : Math.ceil(span / 7);
     const per = span / segs;
     fill = (i) => Math.max(0, Math.min(1, (done - i * per) / per));
-    if (p.remaining === 1 && !c.todayDone && !c.yesterdayOpen && state.habits.length) text = 'Heute erreichbar.';
-    else if (p.remaining === 1 && c.todayDone && !c.atRisk) text = 'Morgen erreicht.';
-    else text = `${c.count} von ${next.days} Tagen`;
   }
   if (bar.children.length !== segs) {
     bar.innerHTML = '<i></i>'.repeat(segs);
-    bar.classList.toggle('is-weeks', !!next && next.days - cur.days > 16);
+    bar.classList.toggle('is-weeks', segs > 16 || (!!next && next.days - cur.days > 16));
   }
   [...bar.children].forEach((el, i) => {
     el.style.setProperty('--i', i);
     el.style.setProperty('--mix', `${Math.round((segs > 1 ? i / (segs - 1) : 1) * 100)}%`);
     el.style.setProperty('--f', fill(i).toFixed(3));
   });
-  $('#status-text').textContent = text;
   btn.setAttribute('aria-label', next
-    ? `Nächste Stufe ${next.name}, noch ${days(p.remaining)}. Alle Stufen ansehen`
+    ? `Nächste Stufe ${next.name}, noch ${days(p.remaining)}, ${c.count} von ${next.days} Tagen. Alle Stufen ansehen`
     : `Höchste Stufe ${cur.name}. Alle Stufen ansehen`);
 }
 
@@ -534,7 +528,7 @@ function ceremony(c) {
       feedback.tension(reduceMotion.matches ? 0 : 900);
       await wait(900);
       card.glance({
-        angle: 32,
+        angle: 20,
         lift: 0.05,
         onPeak: () => {
           card.update({ ...data, tier: c.to, streak: c.count });

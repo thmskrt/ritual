@@ -226,16 +226,22 @@ export function createCard(root, { interactive = true } = {}) {
 
 function light(face, rx, ry) {
   if (!face) return;
-  const a = (ry * Math.PI) / 180;
-  const b = (rx * Math.PI) / 180;
-  const lx = 0.3 + Math.sin(a) * 1.35;
-  const ly = 0.2 - Math.sin(b) * 1.35;
-  face.style.setProperty('--lx', lx.toFixed(4));
-  face.style.setProperty('--ly', ly.toFixed(4));
+  // the reflections are exaggerated against the small tilt: at the full 15°
+  // the light has crossed most of the card
+  const a = ry / MAX_TILT;
+  const b = rx / MAX_TILT;
+  const lx = 0.3 + a * 0.75;
+  const ly = 0.2 - b * 0.75;
+  // repainting the light is the costly part; skip changes too small to see
+  const prev = face._light;
+  if (prev && Math.abs(prev[0] - lx) < 0.002 && Math.abs(prev[1] - ly) < 0.002) return;
+  face._light = [lx, ly];
+  face.style.setProperty('--lx', lx.toFixed(3));
+  face.style.setProperty('--ly', ly.toFixed(3));
   // the glass reflection moves π/2 times as far as the metal beneath it
-  face.style.setProperty('--gl', (0.34 + (Math.sin(a) - Math.sin(b) * 0.6) * 1.35 * (Math.PI / 2)).toFixed(4));
-  // how far the card is turned, 0–1 at 35°, for the brightness of the rim
-  face.style.setProperty('--turn', Math.min(1, Math.hypot(rx, ry) / MAX_TILT).toFixed(3));
+  face.style.setProperty('--gl', (0.34 + (a - b * 0.6) * 0.75 * (Math.PI / 2)).toFixed(3));
+  // how far the card is turned, 0–1 at full tilt, for the brightness of the rim
+  face.style.setProperty('--turn', Math.min(1, Math.hypot(a, b)).toFixed(2));
   // direction from the card's centre towards the light, for the edge glint
   face.style.setProperty('--ea', `${((Math.atan2(lx - 0.5, -(ly - 0.5)) * 180) / Math.PI).toFixed(1)}deg`);
   // the light's position in the rosette's own box (69% across, 45% down,
@@ -247,15 +253,14 @@ function light(face, rx, ry) {
 
 // ── Motion ────────────────────────────────────────────────────────────────
 // The card is a physical object on springs. It never turns further than
-// 35°: past about two thirds of that it resists like a rubber band, so the
-// finger can lean on it without it ever flipping. It follows the pointer or
-// the phone, can be held and tilted, and when nothing touches it the light
-// drifts across it slowly, on periods of 4π and 6π seconds.
+// 15°: towards that it resists like a rubber band, so the finger can lean on
+// it without it ever turning away. It follows the pointer or the phone and
+// can be held and tilted; left alone, it lies still and costs nothing.
 
-export const MAX_TILT = 35;
+export const MAX_TILT = 15;
 const PI = Math.PI;
 
-// soft limit: linear near rest, approaching ±35° asymptotically
+// soft limit: linear near rest, approaching ±15° asymptotically
 const band = (v) => MAX_TILT * Math.tanh(v / MAX_TILT);
 
 const tiltCards = new Set();
@@ -270,7 +275,7 @@ function onOrientation(e) {
   if (!base) base = { b: e.beta, g: e.gamma };
   base.b += (e.beta - base.b) * 0.012;
   base.g += (e.gamma - base.g) * 0.012;
-  gyro = { rx: band(-(e.beta - base.b) * 0.9), ry: band((e.gamma - base.g) * 0.9) };
+  gyro = { rx: band(-(e.beta - base.b) * 0.5), ry: band((e.gamma - base.g) * 0.5) };
   for (const c of tiltCards) {
     if (!c.isConnected) tiltCards.delete(c);
     else c._gyro?.();
@@ -346,34 +351,18 @@ function attachMotion(card, els) {
   }
 
   // where the card wants to rest when nobody holds it
-  let idleT0 = performance.now();
-  function idle() {
-    const t = (performance.now() - idleT0) / 1000;
-    return { rx: 4 * Math.sin((2 * PI * t) / (4 * PI)), ry: 7 * Math.sin((2 * PI * t) / (6 * PI) + PI / 3) };
-  }
   function home() {
     if (dragging || glance) return;
     let t;
-    if (hover) t = { rx: (0.5 - hover.y) * 2 * 14, ry: (hover.x - 0.5) * 2 * 18 };
+    if (hover) t = { rx: (0.5 - hover.y) * 2 * MAX_TILT * 0.7, ry: (hover.x - 0.5) * 2 * MAX_TILT * 0.8 };
     else if (gyro) t = gyro;
-    else t = reduce.matches ? { rx: 0, ry: 0 } : idle();
+    else t = { rx: 0, ry: 0 };
     rx.to(t.rx);
     ry.to(t.ry);
   }
   card._gyro = () => { if (!hover && !dragging) home(); };
   tiltCards.add(card);
   card.classList.add('is-live');
-
-  // the slow drift, only while the card is on screen and left alone
-  let visible = true;
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(card);
-  }
-  const drift = setInterval(() => {
-    // cards in sheets and ceremonies come and go; stop with them
-    if (!card.isConnected && performance.now() - idleT0 > 2000) { clearInterval(drift); tiltCards.delete(card); return; }
-    if (visible && !dragging && !hover && !gyro && !reduce.matches && !document.hidden) home();
-  }, 160);
 
   card.addEventListener('pointermove', (e) => {
     if (reduce.matches) return;
@@ -429,7 +418,6 @@ function attachMotion(card, els) {
     y.to(0);
     z.config(MOTION.slow.response, 0).to(0);
     if (d.moved) card._dragged = performance.now();
-    idleT0 = performance.now();
     home();
   };
   card.addEventListener('pointerup', release);
@@ -470,8 +458,7 @@ function attachMotion(card, els) {
           onPeak?.();
           use(MOTION.settle, rx, ry);
           z.config(MOTION.settle.response, MOTION.settle.bounce).to(0);
-          idleT0 = performance.now();
-          home();
+                home();
         },
       };
     },
