@@ -4,6 +4,13 @@
    the whole interface is the engraving colour of the card tier you hold.
    ───────────────────────────────────────────────────────────────────────── */
 
+/* the room takes on a breath of the card's colour */
+@property --tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #18181b;
+}
+
 :root {
   --bg: #0a0a0b;
   --bg-2: #101012;
@@ -14,10 +21,15 @@
   --text-2: #a39e96;
   --text-3: #6d6963;
   --copper: #cf8f64;
-  --accent: #8b8f95;
+  --accent: #9a9ea6;
 
-  --sans: 'Archivo', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --serif: 'Bodoni Moda', 'Bodoni 72', Didot, 'Times New Roman', serif;
+  /* Two families. The wide one is Archivo at full stretch, for engraved
+     capitals. Everything else is Apple's own system face (SF Pro) where it
+     exists; elsewhere Archivo at normal width stands in. */
+  --wide: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'Archivo', Arial, sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Archivo', Arial, sans-serif;
+  --tint: #18181b;
 
   --ease-out: cubic-bezier(0.16, 0.84, 0.24, 1);
   --ease-in: cubic-bezier(0.55, 0, 0.8, 0.3);
@@ -25,6 +37,7 @@
 
   color-scheme: dark;
   accent-color: var(--accent);
+  transition: --tint 1.2s ease;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -42,7 +55,7 @@ body {
   line-height: 1.5;
   color: var(--text);
   background:
-    radial-gradient(110% 55% at 50% -12%, #18181b 0%, rgba(24, 24, 27, 0) 62%),
+    radial-gradient(110% 55% at 50% -12%, var(--tint) 0%, transparent 62%),
     var(--bg);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
@@ -74,6 +87,7 @@ ol { padding: 0; list-style: none; }
 .label {
   font-size: 10.5px;
   font-weight: 560;
+  font-family: var(--wide);
   font-stretch: 125%;
   letter-spacing: 0.22em;
   line-height: 1.2;
@@ -84,6 +98,7 @@ ol { padding: 0; list-style: none; }
 .wordmark {
   font-size: 11px;
   font-weight: 640;
+  font-family: var(--wide);
   font-stretch: 125%;
   letter-spacing: 0.46em;
   text-transform: uppercase;
@@ -161,11 +176,11 @@ ol { padding: 0; list-style: none; }
 /* ── Greeting ─────────────────────────────────────────────────────────── */
 
 .greeting {
-  font-family: var(--serif);
-  font-size: 31px;
-  line-height: 1.08;
-  font-weight: 400;
-  letter-spacing: -0.005em;
+  font-family: var(--display);
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.022em;
   text-wrap: balance;
 }
 
@@ -188,7 +203,7 @@ ol { padding: 0; list-style: none; }
   --ry: 0deg;
   --mx: 30%;
   --my: 20%;
-  --ink: #8b8f95;
+  --ink: #9a9ea6;
   position: relative;
   width: 100%;
   aspect-ratio: 1.586;
@@ -253,10 +268,11 @@ ol { padding: 0; list-style: none; }
   left: 69%;
   top: 45%;
   transform: translate(-50%, -54%);
-  font-family: var(--serif);
-  font-size: 5.6cqw;
+  font-family: var(--wide);
+  font-stretch: 125%;
+  font-size: 4.6cqw;
   line-height: 1;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink);
   opacity: 0.85;
 }
@@ -293,6 +309,7 @@ ol { padding: 0; list-style: none; }
 .card-brand {
   font-size: 3.05cqw;
   font-weight: 620;
+  font-family: var(--wide);
   font-stretch: 125%;
   letter-spacing: 0.4em;
   text-transform: uppercase;
@@ -302,6 +319,7 @@ ol { padding: 0; list-style: none; }
   justify-self: end;
   font-size: 2.35cqw;
   font-weight: 560;
+  font-family: var(--wide);
   font-stretch: 125%;
   letter-spacing: 0.32em;
   margin-right: -0.32em;
@@ -326,18 +344,18 @@ ol { padding: 0; list-style: none; }
 }
 
 .card-num {
-  font-family: var(--serif);
-  font-size: 9.6cqw;
-  font-weight: 450;
-  font-optical-sizing: none;
-  font-variation-settings: 'opsz' 72;
-  letter-spacing: 0.02em;
+  font-family: var(--display);
+  font-size: 9.8cqw;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .card-num-label {
   font-size: 1.75cqw;
   font-weight: 560;
+  font-family: var(--wide);
   font-stretch: 125%;
   letter-spacing: 0.26em;
   line-height: 1.35;
@@ -350,6 +368,7 @@ ol { padding: 0; list-style: none; }
   grid-row: 4;
   font-size: 3.1cqw;
   font-weight: 540;
+  font-family: var(--wide);
   font-stretch: 115%;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -367,6 +386,7 @@ ol { padding: 0; list-style: none; }
   gap: 1.4cqw;
   font-size: 2.7cqw;
   font-weight: 540;
+  font-family: var(--wide);
   font-stretch: 115%;
   letter-spacing: 0.14em;
 }
@@ -375,6 +395,7 @@ ol { padding: 0; list-style: none; }
   letter-spacing: 0.24em;
   text-transform: uppercase;
   opacity: 0.75;
+  font-family: var(--wide);
   font-stretch: 125%;
 }
 
@@ -455,8 +476,9 @@ ol { padding: 0; list-style: none; }
   height: 26px;
   margin-top: 16px;
   text-align: center;
-  font-family: var(--serif);
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
   line-height: 26px;
   color: var(--accent);
   opacity: 0;
@@ -484,6 +506,7 @@ ol { padding: 0; list-style: none; }
 .status-now, .status-next {
   font-size: 10.5px;
   font-weight: 580;
+  font-family: var(--wide);
   font-stretch: 125%;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -564,11 +587,11 @@ ol { padding: 0; list-style: none; }
   border-bottom: 1px solid var(--line);
 }
 .today-count {
-  font-family: var(--serif);
-  font-size: 15px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-2);
 }
-.today-count b { font-weight: 500; color: var(--text); }
+.today-count b { font-weight: 600; color: var(--text); }
 
 .ritual {
   --hink: var(--text-3);
@@ -614,8 +637,11 @@ ol { padding: 0; list-style: none; }
 }
 
 .ritual-streak {
-  font-family: var(--serif);
-  font-size: 23px;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   color: var(--text-3);
   transition: color 0.4s;
@@ -642,6 +668,7 @@ ol { padding: 0; list-style: none; }
 .ritual-tier {
   font-size: 9.5px;
   font-weight: 580;
+  font-family: var(--wide);
   font-stretch: 125%;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -788,6 +815,7 @@ ol { padding: 0; list-style: none; }
   color: #0a0a0b;
   font-size: 11.5px;
   font-weight: 640;
+  font-family: var(--wide);
   font-stretch: 125%;
   letter-spacing: 0.24em;
   text-transform: uppercase;
@@ -921,9 +949,10 @@ ol { padding: 0; list-style: none; }
   gap: 16px;
 }
 .sheet-title {
-  font-family: var(--serif);
-  font-size: 27px;
-  font-weight: 400;
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 .sheet-hint {
@@ -940,7 +969,7 @@ ol { padding: 0; list-style: none; }
 /* ladder */
 .ladder li {
   display: grid;
-  grid-template-columns: 118px 1fr;
+  grid-template-columns: 118px minmax(0, 1fr);
   gap: 18px;
   align-items: center;
   padding: 14px 0;
@@ -948,18 +977,36 @@ ol { padding: 0; list-style: none; }
 }
 .ladder li:first-child { border-top: 1px solid var(--line); }
 .ladder .card { box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.09), 0 8px 18px -10px #000; }
-.ladder li.is-locked .card { opacity: 0.5; filter: saturate(0.7); }
+.ladder li.is-locked .card { opacity: 0.62; }
 .ladder-name {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 2px 10px;
-  font-family: var(--serif);
-  font-size: 20px;
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   line-height: 1.15;
 }
-.ladder-name .label { font-family: var(--sans); white-space: nowrap; }
+.ladder-name .label { letter-spacing: 0.22em; white-space: nowrap; }
+.ladder-tone {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--tone-ink);
+}
+.ladder-tone i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(152deg, color-mix(in oklab, var(--tone-a), white 14%), var(--tone-b));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-ink) 55%, transparent);
+}
 .ladder-line { margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--text-2); }
 .ladder-state { margin-top: 7px; color: var(--text-3); }
 .ladder li.is-current .ladder-state { color: var(--accent); }
@@ -973,8 +1020,10 @@ ol { padding: 0; list-style: none; }
   padding: 0;
   border: 0;
   background: none;
-  font-family: var(--serif);
-  font-size: 30px;
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.1;
   border-bottom: 1px solid transparent;
   transition: border-color 0.2s;
@@ -984,18 +1033,21 @@ ol { padding: 0; list-style: none; }
 
 .hd-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
 .hd-stat { padding: 14px 0 12px; }
 .hd-stat + .hd-stat { padding-left: 16px; border-left: 1px solid var(--line); }
+.hd-stat .label { font-size: 9.5px; letter-spacing: 0.16em; }
 .hd-stat b {
   display: block;
   margin-bottom: 4px;
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 34px;
-  font-weight: 400;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
@@ -1040,7 +1092,7 @@ ol { padding: 0; list-style: none; }
   z-index: 40;
   overflow: auto;
   background:
-    radial-gradient(110% 55% at 50% -12%, #18181b 0%, rgba(24, 24, 27, 0) 62%),
+    radial-gradient(110% 55% at 50% -12%, var(--tint) 0%, transparent 62%),
     var(--bg);
 }
 .welcome-inner {
@@ -1053,11 +1105,11 @@ ol { padding: 0; list-style: none; }
 .welcome-card { perspective: 1100px; animation: sleeve 1.3s var(--ease-out) both 0.15s; }
 .welcome-step { display: grid; gap: 22px; animation: rise 0.9s var(--ease-out) both 0.55s; }
 .welcome-title {
-  font-family: var(--serif);
-  font-size: 38px;
-  font-weight: 400;
-  line-height: 1.04;
-  letter-spacing: -0.01em;
+  font-family: var(--display);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
 }
 .welcome-copy { margin-top: -8px; color: var(--text-2); text-wrap: pretty; }
 
@@ -1115,13 +1167,11 @@ ol { padding: 0; list-style: none; }
 .ceremony-kicker { color: var(--cer-ink, var(--accent)); }
 
 .ceremony-title {
-  font-family: var(--serif);
-  font-size: clamp(46px, 13vw, 76px);
-  font-weight: 400;
-  font-optical-sizing: none;
-  font-variation-settings: 'opsz' 96;
+  font-family: var(--display);
+  font-size: clamp(44px, 12.5vw, 72px);
+  font-weight: 200;
   line-height: 1;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
 .ceremony-sub { color: var(--cer-ink, var(--accent)); }

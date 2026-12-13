@@ -1,5 +1,5 @@
 // Offline shell. Bump VERSION whenever a shipped file changes.
-const VERSION = 'ritual-v8';
+const VERSION = 'ritual-v9';
 const SHELL = [
   './',
   'index.html',
@@ -16,8 +16,6 @@ const SHELL = [
   'js/tiers.js',
   'fonts/archivo-latin.woff2',
   'fonts/archivo-latin-ext.woff2',
-  'fonts/bodoni-moda-latin.woff2',
-  'fonts/bodoni-moda-latin-ext.woff2',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-touch-icon.png',

@@ -9,17 +9,19 @@ bleiben im Browser (localStorage). Installierbar als App (PWA) und offline nutzb
 
 ## Stufen
 
-| Stufe        | Serie     | Karte                                         |
-|--------------|-----------|-----------------------------------------------|
-| Guest        | Start     | Graphit, matt, Gravur nur blind geprägt       |
-| Reserve      | 7 Tage    | Schwarz matt, Silbergravur, erster Guilloche-Ring |
-| Suite        | 14 Tage   | Gebürstetes Schwarz, zweiter Ring             |
-| Penthouse    | 1 Monat   | Titan, Rahmenlinie, dritter Ring              |
-| Ambassador   | 3 Monate  | Platin auf Schwarz, vierter Ring              |
-| Sovereign    | 6 Monate  | Champagner-Gold, Doppelrahmen, Goldchip       |
-| Presidential | 1 Jahr    | Schwarzer Lack, volle Goldrosette (Maximum)   |
+| Stufe        | Serie     | Farbe            | Karte                                          |
+| ------------ | --------- | ---------------- | ---------------------------------------------- |
+| Guest        | Start     | Graphit          | matt, Gravur nur blind geprägt                 |
+| Reserve      | 7 Tage    | Nachtblau        | Silbergravur, erster Guilloche-Ring            |
+| Suite        | 14 Tage   | Petrol           | gebürstet, zweiter Ring                        |
+| Penthouse    | 1 Monat   | Titan            | Titan, Rahmenlinie, dritter Ring               |
+| Ambassador   | 3 Monate  | Bordeaux         | Roségold-Gravur, vierter Ring                  |
+| Sovereign    | 6 Monate  | Smaragd          | Champagner-Gold, Doppelrahmen, Goldchip        |
+| Presidential | 1 Jahr    | Schwarz und Gold | schwarzer Lack, volle Goldrosette (Maximum)    |
 
-Die Akzentfarbe der gesamten Oberfläche folgt der Stufe Ihrer Karte: Farbe wird verdient.
+Jede Farbe ist nur ein Hauch: ein dunkler Lack, in dem der Ton erst im Licht sichtbar wird.
+Die Akzentfarbe der gesamten Oberfläche und ein leichter Schein am oberen Rand folgen der
+Stufe Ihrer Karte: Farbe wird verdient.
 
 ## Regeln
 
@@ -75,11 +77,11 @@ installierte Apps die neue Fassung laden.
 ```
 index.html          Gerüst, Dialoge, Onboarding, Zeremonie
 css/app.css         Gestaltung
-css/fonts.css       Archivo und Bodoni Moda, lokal eingebunden (SIL OFL)
+css/fonts.css       Archivo, lokal eingebunden (SIL OFL)
 js/main.js          Ansicht, Interaktion, Zeremonien
 js/card.js          Karte: Guilloche-Rosette, Oberflächen, Neigung mit Lichtreflex
 js/streak.js        Serienlogik inkl. Nachtragen
-js/tiers.js         Stufen und Kartenmaterialien
+js/tiers.js         Stufen, Farbpalette und Kartenmaterialien
 js/dates.js         Kalendertage ohne Sommerzeit-Fehler
 js/sound.js         Klang (WebAudio, synthetisiert) und Haptik
 js/store.js         Speichern, Import, Export
@@ -94,7 +96,9 @@ Space Grotesk und Fraunces; violette Verläufe und Verlaufstext; Glassmorphism u
 Leuchteffekte; Emoji als Icons; Raster aus gleichförmigen Kärtchen; zentrierte
 Hero-Blöcke; Einblenden von unten auf jedem Element; Floskeln wie „Unlock“ oder „Empower“.
 
-Stattdessen: Bodoni Moda für Zahlen und Anrede, Archivo in breitem Schnitt für gravierte
-Versalien, Haarlinien statt Kästen, Menükarten-Leitpunkte zwischen Ritual und Serie,
-eine echte Guilloche-Gravur, die mit jeder Stufe um einen Ring wächst, und ein Ton wie
-an der Rezeption eines guten Hotels.
+Stattdessen: genau zwei Schriften. Archivo in breitem Schnitt für gravierte Versalien,
+dazu die Systemschrift von Apple (SF Pro) für Anrede, Zahlen und Text; auf Geräten ohne
+SF Pro übernimmt Archivo in normaler Breite. Außerdem Haarlinien statt Kästen,
+Menükarten-Leitpunkte zwischen Ritual und Serie, eine echte Guilloche-Gravur, die mit
+jeder Stufe um einen Ring wächst, eine eigene Farbe je Stufe und ein Ton wie an der
+Rezeption eines guten Hotels.
