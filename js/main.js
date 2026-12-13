@@ -1,11 +1,11 @@
 import { todayKey, addDays, formatLong, formatShort, memberSince, msUntilMidnight, weekdayIndex, monthShort, monthName, formatCompact } from './dates.js';
-import { TIERS, MAX_TIER, tierIndex, tierProgress } from './tiers.js';
+import { TIERS, tierIndex, tierProgress } from './tiers.js';
 import { habitStreak, cardStreak, canToggle, bestRun, totalDone, habitDoneFn, dayCompleteFn, firstDayOf } from './streak.js';
 import { load, save, blankState, sanitize, clear, newId } from './store.js';
 import { createCard, TEXTURES, rosetteURL, requestMotion } from './card.js';
 import { setOdometer } from './odometer.js';
 import { feedback, configureFeedback } from './sound.js';
-import { Spring, MOTION } from './spring.js';
+import { Spring, MOTION, springEasing } from './spring.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const root = document.documentElement;
@@ -48,8 +48,8 @@ function countUp(el, to) {
 // move little; only rare events move much.
 
 // Pressable controls sink under the finger and rise again when released.
-const PRESSABLE = '.seal, .btn, .btn-quiet, .pick, .catchup, .add, .icon-btn, .status, .toggle, .ladder li, .top-date, .cal-day';
-const pressDepth = (el) => (el.matches('.seal') ? 0.92 : el.matches('.status, .add, .ladder li, .toggle') ? 0.985 : 0.96);
+const PRESSABLE = '.seal, .btn, .btn-quiet, .pick, .catchup, .add, .icon-btn, .status, .toggle, .ladder li, .top-date, .week';
+const pressDepth = (el) => (el.matches('.seal') ? 0.92 : el.matches('.status, .week, .add, .ladder li, .toggle') ? 0.985 : 0.96);
 
 function pressSpring(el) {
   if (!el._press) {
@@ -92,22 +92,9 @@ let ceremonyBusy = false;
 
 // ── Language ──────────────────────────────────────────────────────────────
 
-const WORDS = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'];
-const word = (n) => (n <= 12 ? WORDS[n] : String(n));
 const days = (n) => `${n} ${n === 1 ? 'Tag' : 'Tage'}`;
 // dative: "seit 3 Tagen", "Serie von 4 Tagen"
 const daysDat = (n) => `${n} ${n === 1 ? 'Tag' : 'Tagen'}`;
-
-const TURNDOWN = [
-  (n) => `Vollzählig. Tag ${n}.`,
-  () => 'Alle Rituale erfüllt.',
-  (n) => `Notiert. Ihre Serie steht bei ${n}.`,
-  () => 'Tadellos.',
-  () => 'Erledigt, bevor der Tag danach fragen konnte.',
-  () => 'Ein weiterer Tag in Ihrer Bilanz.',
-  () => 'Der Rest des Tages gehört Ihnen.',
-  (n) => `${days(n)}. Ohne Ausnahme.`,
-];
 
 function greeting() {
   const h = new Date().getHours();
@@ -162,9 +149,6 @@ function render() {
     since: memberSince(state.profile.since),
     streak: snap.card.count,
   });
-  const total = state.habits.length;
-  const doneToday = state.habits.filter((h) => snap.habits[h.id].todayDone).length;
-  mainCard.charge(total ? doneToday / total : 0);
 
   renderStatus(snap);
   renderRisk(snap);
@@ -182,12 +166,7 @@ function renderStatus(snap) {
   const btn = $('#open-status');
   const to = next ?? cur;
   btn.style.setProperty('--now-ink', cur.ink);
-  btn.style.setProperty('--now-a', cur.base[0]);
-  btn.style.setProperty('--now-b', cur.base[1]);
   btn.style.setProperty('--next-ink', to.ink);
-  btn.style.setProperty('--next-a', to.base[0]);
-  btn.style.setProperty('--next-b', to.base[1]);
-  btn.classList.toggle('is-max', !next);
   btn.classList.toggle('is-close', !!next && p.remaining <= 3);
   $('#status-next').textContent = to.name;
 
@@ -229,8 +208,8 @@ function renderRisk(snap) {
   const c = snap.card;
   if (c.atRisk) {
     el.hidden = false;
-    el.innerHTML = '<span class="risk-text"></span><span class="risk-clock"><b data-clock></b><span class="label">bis Mitternacht</span></span>';
-    $('.risk-text', el).textContent = `Gestern ist noch offen. Tragen Sie unten nach, was fehlt, sonst beginnt Ihre Serie von ${daysDat(c.count)} neu.`;
+    el.innerHTML = '<span class="label risk-title">Gestern offen</span><b class="risk-clock" data-clock></b><span class="risk-text"></span>';
+    $('.risk-text', el).textContent = `Tragen Sie unten nach, was fehlt. Sonst beginnt Ihre Serie von ${daysDat(c.count)} um Mitternacht neu.`;
     tickClocks();
   } else {
     el.hidden = true;
@@ -293,9 +272,7 @@ function updateRow(li, h, s) {
   cu.hidden = !canCatch;
   if (canCatch) {
     cu.classList.toggle('is-risk', s.atRisk);
-    cu.innerHTML = s.atRisk
-      ? `Gestern nachtragen <small>Serie von ${s.count} fällt in <span data-clock></span></small>`
-      : `Gestern nachtragen <small>noch <span data-clock></span> möglich</small>`;
+    cu.innerHTML = 'Gestern nachtragen <small>noch <span data-clock></span></small>';
     cu.setAttribute('aria-label', `${h.name}: gestern als erledigt nachtragen`);
   }
 }
@@ -330,16 +307,17 @@ function renderWeek() {
   const monday = addDays(today, -weekdayIndex(today));
   if (week.dataset.monday !== monday) {
     week.dataset.monday = monday;
-    week.innerHTML = WD.map((d, i) => `<span class="wk"><small>${d}</small><i style="--i:${i}"><b>${Number(addDays(monday, i).slice(8))}</b></i></span>`).join('');
+    week.innerHTML = WD.map((d, i) => `<span class="wk"><small>${d}</small><i class="day" style="--i:${i}"><b>${Number(addDays(monday, i).slice(8))}</b></i></span>`).join('');
   }
   week.querySelectorAll('.wk').forEach((el, i) => {
     const key = addDays(monday, i);
     const sc = key > today ? null : dayScore(key);
+    const ring = el.querySelector('.day');
     el.classList.toggle('is-today', key === today);
-    el.classList.toggle('is-future', key > today);
-    el.classList.toggle('is-full', sc === 1);
+    ring.classList.toggle('is-today', key === today);
+    ring.classList.toggle('is-future', key > today);
+    ring.classList.toggle('is-full', sc === 1);
     const p = (sc ?? 0).toFixed(3);
-    const ring = el.querySelector('i');
     if (ring.style.getPropertyValue('--p') !== p) requestAnimationFrame(() => ring.style.setProperty('--p', p));
   });
 }
@@ -420,20 +398,17 @@ function toggle(id, key) {
   } else if (cardRescued) {
     setTimeout(() => {
       feedback.rescue();
-      mainCard.sweep();
       mainCard.impulse({ y: -90, lift: 0.05 });
       announce('Serie gerettet', days(after.card.count), `Serie gerettet. ${days(after.card.count)}.`);
     }, 260);
   } else if (dayDone) {
-    // the day is complete: the card rises a little towards you, the light
-    // runs across it once, and it settles back
+    // the day is complete: the card rises a little towards you, tips its
+    // face to the light and settles back
     setTimeout(() => {
       mainCard.impulse({ y: -120, rx: 36, lift: 0.07 });
       feedback.dayComplete();
-      mainCard.sweep();
-      const pick = TURNDOWN[Math.floor(Math.random() * TURNDOWN.length)];
       if (after.card.atRisk) announce('Heute vollzählig', 'Gestern offen', 'Heute vollzählig. Gestern fehlt noch.');
-      else announce('Vollzählig', `Tag ${after.card.count}`, pick(after.card.count));
+      else announce('Vollzählig', `Tag ${after.card.count}`, `Vollzählig. Tag ${after.card.count}.`);
     }, 160);
   } else {
     // each check lifts the card by a breath
@@ -469,8 +444,9 @@ function fire(li, isToday) {
   replay($('.ritual-streak', li), 'punch', 1200);
 }
 
-// Good news goes where the eye is: under the card if it is in view, otherwise
-// into the navigation bar, which is always on screen.
+// Good news goes where the eye is. With the card in view the card itself
+// answers and the words go to screen readers only; otherwise they flash in
+// the navigation bar, which is always on screen.
 function announce(kicker, value, sentence) {
   const r = $('#card').getBoundingClientRect();
   const barBottom = $('.top').getBoundingClientRect().bottom;
@@ -489,7 +465,6 @@ async function runCeremonies(queue) {
   ceremonyBusy = true;
   for (const c of queue) await ceremony(c);
   ceremonyBusy = false;
-  mainCard.sweep();
 }
 
 function ceremony(c) {
@@ -517,7 +492,7 @@ function ceremony(c) {
     line.textContent = to.line;
     ok.textContent = habit ? 'Weiter' : 'Karte entgegennehmen';
 
-    // one stone per tier above the first; the new one is set during the reveal
+    // one segment per tier above the first; the new one fills during the reveal
     const steps = $('#cer-steps');
     steps.innerHTML = TIERS.slice(1)
       .map((_, i) => `<i class="${i + 1 < c.to ? 'on' : i + 1 === c.to ? 'new' : ''}"></i>`)
@@ -560,7 +535,6 @@ function ceremony(c) {
           el.style.setProperty('--fy', `${r.top + r.height / 2}px`);
           el.classList.add('is-bang');
           feedback.upgrade();
-          card.sweep();
         },
       });
       await wait(1400);
@@ -752,10 +726,12 @@ function addHabit(name) {
   state.ack.habits[h.id] = 0;
   persist();
   render();
+  // the new row draws in from the left on the smooth spring
   const li = $(`.ritual[data-id="${CSS.escape(h.id)}"]`);
+  const { easing, duration } = springEasing(MOTION.smooth.response, MOTION.smooth.bounce);
   li?.animate(
     [{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }],
-    { duration: reduceMotion.matches ? 1 : 600, easing: 'cubic-bezier(0.16, 0.84, 0.24, 1)' },
+    { duration: reduceMotion.matches ? 1 : duration * 1000, easing },
   );
 }
 
@@ -861,7 +837,7 @@ function renderCalendar() {
   const targets = [];
   for (let d = first, i = 0; ym(d) === calMonth; d = addDays(d, 1), i++) {
     const n = Number(d.slice(8));
-    const cls = ['cal-day'];
+    const cls = ['cal-day', 'day'];
     let p = 0;
     let label;
     if (d > today) {
@@ -1123,7 +1099,6 @@ function showWelcome() {
     feedback.soft();
     $('#step-name').hidden = true;
     $('#step-rituals').hidden = false;
-    card.sweep();
   });
 
   const chosen = new Set();
@@ -1188,8 +1163,9 @@ function showApp() {
   app.hidden = false;
   if (!mainCard) {
     mainCard = createCard($('#card'));
+    // a tap lifts the card a breath, and on iOS asks to follow the phone
     $('#card').addEventListener('click', () => {
-      mainCard.sweep();
+      mainCard.impulse({ lift: 0.035 });
       feedback.soft();
       requestMotion();
     });
@@ -1197,7 +1173,6 @@ function showApp() {
   app.classList.add('is-entering');
   setTimeout(() => app.classList.remove('is-entering'), 2200);
   render();
-  setTimeout(() => mainCard.sweep(), 900);
 }
 
 function checkDay() {
@@ -1239,6 +1214,6 @@ document.addEventListener('contextmenu', (e) => {
 
 // Navigation bar: transparent at rest, solid once content scrolls beneath it.
 const topBar = $('.top');
-const onScroll = () => topBar.classList.toggle('is-scrolled', window.scrollY > 4);
+const onScroll = () => topBar.classList.toggle('is-scrolled', (lockedY ?? window.scrollY) > 4);
 window.addEventListener('scroll', onScroll, { passive: true });
 onScroll();
