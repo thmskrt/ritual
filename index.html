@@ -60,15 +60,17 @@
           <h2 class="label" id="today-title">Heute</h2>
           <span class="today-count" id="today-count"></span>
         </div>
-        <ol class="rituals" id="rituals"></ol>
-        <div class="empty" id="empty" hidden>
-          <p>Noch keine Rituale. Eines genügt für den Anfang.</p>
+        <div class="today-scroll">
+          <ol class="rituals" id="rituals"></ol>
+          <div class="empty" id="empty" hidden>
+            <p>Noch keine Rituale. Eines genügt für den Anfang.</p>
+          </div>
+          <button class="add" id="open-add" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Ritual hinzufügen
+          </button>
+          <p class="fineprint">Vergessen? Den gestrigen Tag können Sie bis Mitternacht nachtragen.</p>
         </div>
-        <button class="add" id="open-add" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          Ritual hinzufügen
-        </button>
-        <p class="fineprint">Vergessen? Den gestrigen Tag können Sie bis Mitternacht nachtragen.</p>
       </section>
     </main>
   </div>
