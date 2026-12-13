@@ -6,7 +6,7 @@
   <title>Ritual</title>
   <meta name="claude:search" content="Ein Habit-Tracker auf Deutsch mit einer schwarzen Statuskarte im Stil einer Premium-Kreditkarte. Man hakt täglich Rituale ab; durchgehende Serien heben die Karte in sieben Stufen, benannt nach ihrem Material: Graphit, Saphir, Turmalin, Platin, Rubin, Smaragd und Onyx mit Gold, mit wachsender Guilloche-Gravur. Jede Stufe hat ihre eigene Farbe. Dunkle Oberfläche, Haarlinien und Aufwertungs-Zeremonien. Auch: Streak-Tracker, Gewohnheiten, Routine-App.">
   <meta name="description" content="Tägliche Rituale. Eine Karte, die mit Ihrer Serie aufsteigt.">
-  <meta name="theme-color" content="#0a0a0b">
+  <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -36,9 +36,9 @@
     </header>
 
     <main class="layout">
-      <section class="stage" aria-label="Statuskarte">
-        <h1 class="greeting" id="greeting"></h1>
+      <h1 class="greeting" id="greeting"></h1>
 
+      <section class="stage" aria-label="Statuskarte">
         <div class="card-wrap">
           <div id="card"></div>
         </div>
@@ -54,7 +54,7 @@
           <span class="status-bar" id="status-bar" aria-hidden="true"></span>
         </button>
 
-        <p class="risk" id="risk" hidden></p>
+        <div class="risk" id="risk" hidden></div>
       </section>
 
       <section class="today" aria-labelledby="today-title">

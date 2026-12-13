@@ -149,7 +149,6 @@ export function createCard(root, { interactive = true } = {}) {
         <span class="card-since"><small>Mitglied seit</small><span class="card-since-v"></span></span>
       </div>
       ${GLOSS}
-      <div class="card-sweep"></div>
       <svg class="card-charge" viewBox="0 0 1000 630.5" preserveAspectRatio="none" aria-hidden="true">
         <path pathLength="1" d="${EDGE}"/>
       </svg>
@@ -196,8 +195,8 @@ export function createCard(root, { interactive = true } = {}) {
     root.setAttribute('aria-label', `Statuskarte ${TIERS[tier].name}, ${streak} Tage in Folge`);
   }
 
-  // Today's progress, engraved around the edge of the card. 0 hides it,
-  // 1 closes the loop.
+  // A line of light drawn round the edge, 0 to 1: the charge that builds
+  // before an upgrade.
   const edge = root.querySelector('.card-charge path');
   function charge(p) {
     const v = Math.max(0, Math.min(1, p));
@@ -205,15 +204,9 @@ export function createCard(root, { interactive = true } = {}) {
     root.classList.toggle('is-charged', v >= 1);
   }
 
-  function sweep() {
-    root.classList.remove('is-sweeping');
-    void root.offsetWidth;
-    root.classList.add('is-sweeping');
-  }
-
   root.setAttribute('role', 'img');
   charge(0);
-  const api = { el: root, update, setTier, sweep, charge };
+  const api = { el: root, update, setTier, charge };
   if (interactive) Object.assign(api, attachMotion(root, els));
   else light(els.front, 0, 0);
   return api;
@@ -221,9 +214,9 @@ export function createCard(root, { interactive = true } = {}) {
 
 // ── Light ─────────────────────────────────────────────────────────────────
 // One fixed light above and to the left of the viewer. As the card turns,
-// its reflections travel across it: the broad band on the metal, the glare
-// on the glass (which travels further, being nearer), the bright spot, the
-// glint along the edge facing the light, and the engraving that catches it.
+// its reflections travel across it: the horizon in the metal, the soft spot
+// of light on the glass, the glint along the edge facing the light, and the
+// engraving that catches it.
 
 function light(face, rx, ry) {
   if (!face) return;
@@ -239,8 +232,6 @@ function light(face, rx, ry) {
   face._light = [lx, ly];
   face.style.setProperty('--lx', lx.toFixed(3));
   face.style.setProperty('--ly', ly.toFixed(3));
-  // the glass reflection moves π/2 times as far as the metal beneath it
-  face.style.setProperty('--gl', (0.34 + (a - b * 0.6) * 0.75 * (Math.PI / 2)).toFixed(3));
   // how far the card is turned, 0–1 at full tilt, for the brightness of the rim
   face.style.setProperty('--turn', Math.min(1, Math.hypot(a, b)).toFixed(2));
   // direction from the card's centre towards the light, for the edge glint
@@ -394,7 +385,7 @@ function attachMotion(card, els) {
       }
       if (dragging.moved) {
         const w = card.offsetWidth || 340;
-        // a drag across the card's full width leans it all the way to 35°
+        // a drag across the card's full width leans it to the 15° limit
         ry.to(dragging.ry0 + (dx / w) * 2.2 * MAX_TILT);
         rx.to(dragging.rx0 - (dy / w) * 2.2 * MAX_TILT);
         x.to(band(dx * 0.12));
@@ -475,13 +466,9 @@ function attachMotion(card, els) {
           onPeak?.();
           use(MOTION.settle, rx, ry);
           z.config(MOTION.settle.response, MOTION.settle.bounce).to(0);
-                home();
+          home();
         },
       };
     },
   };
-}
-
-export function escapeHTML(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }

@@ -99,22 +99,23 @@ Hero-Blöcke; Einblenden von unten auf jedem Element; Floskeln wie „Unlock“ 
 
 Stattdessen: genau zwei Schriften. Archivo in breitem Schnitt für gravierte Versalien,
 dazu die Systemschrift von Apple (SF Pro) für Anrede, Zahlen und Text; auf Geräten ohne
-SF Pro übernimmt Archivo in normaler Breite. Außerdem Haarlinien statt Kästen,
+SF Pro übernimmt Archivo in normaler Breite. Überschriften stehen durchweg in der
+breiten Archivo. Außerdem Haarlinien statt Kästen, gefüllte Pillen statt umrandeter
+Knöpfe,
 Menükarten-Leitpunkte zwischen Ritual und Serie, eine echte Guilloche-Gravur, die mit
 jeder Stufe um einen Ring wächst, eine eigene Farbe je Stufe und ein Ton wie an der
 Rezeption eines guten Hotels.
 
 ## Rückmeldung
 
-Jede Handlung bekommt eine körperliche Antwort, ohne Konfetti, Leuchten oder Emoji:
-Metall, Prägung und Mechanik.
+Jede Handlung bekommt eine körperliche Antwort, ohne Konfetti oder Emoji: Metall,
+Prägung, Mechanik und weißes Licht.
 
 - **Abhaken:** Das Siegel wird eingedrückt, die Zeile färbt sich kurz in der Farbe der
   Stufe, die Punktlinie zieht sich zu einer durchgehenden Linie und die Serie rollt
   weiter. Jedes weitere Ritual des Tages klingt einen Ton höher.
-- **Die Karte lädt sich auf:** Der Fortschritt des Tages läuft als Gravurlinie um den
-  Kartenrand. Ist sie geschlossen, hebt sich die Karte ein Stück und das Licht läuft
-  einmal über sie. Ist sie gerade nicht zu sehen, meldet die Leiste oben den Tag.
+- **Der Tag ist vollzählig:** Die Karte hebt sich ein Stück, neigt sich dem Licht zu
+  und legt sich zurück. Ist sie gerade nicht zu sehen, meldet die Leiste oben den Tag.
 - **Stufenleiste:** Unter der Karte, in einer Zeile: die nächste Stufe in ihrer Farbe,
   die verbleibenden Tage und eine schmale Leiste aus Tagen (auf langen Strecken aus
   Wochen), die von der Farbe der eigenen Karte in die der nächsten übergeht.
@@ -122,8 +123,9 @@ Metall, Prägung und Mechanik.
   Stufe, das nach rechts ausläuft; Haarlinien trennen die Rituale.
 - **Statusstufen:** Oben die eigene Karte, darunter jede Stufe als Band in ihrer Farbe
   mit Tagen, Name und Stand. Ein Tipp auf eine Stufe zeigt deren Karte.
-- **Spannung:** Droht eine Serie zu fallen, läuft ein Countdown bis Mitternacht mit
-  Sekunden. Rückt die nächste Stufe auf drei Tage heran, nimmt die Leiste ihre Farbe an.
+- **Spannung:** Ist gestern noch offen, steht unter der Karte „Gestern offen“ in Kupfer
+  mit einem Countdown bis Mitternacht, und jedes betroffene Ritual bekommt eine Pille
+  zum Nachtragen. Rückt die nächste Stufe auf drei Tage heran, nimmt die Zeile ihre Farbe an.
 - **App-Gefühl:** Blätter lassen sich nach unten wegwischen, Zahlen zählen hoch, und auf
   dem Telefon folgt der Glanz der Karte der Neigung des Geräts (auf dem iPhone nach einem
   Tipp auf die Karte und einer Freigabe).
@@ -159,7 +161,7 @@ bestimmt, ist ein Bruchteil von π:
   Fingers zurück. Unberührt liegt sie still und kostet keine Rechenzeit.
 - **Aufstieg:** Der Rand der alten Karte lädt sich auf, dann dreht sie sich dem Licht
   zu. Im Moment, in dem sie es fängt, ist sie die neue Karte, und ihre Farbe füllt
-  den Raum.
+  den Raum. Darunter füllt sich das neue Segment der Stufenleiste.
 
 ## Bilanz
 
@@ -168,8 +170,8 @@ geschlossen, wie die Rituale dieses Tages gehalten wurden; ein voller Kreis für
 einen vollzähligen Tag. Darüber stehen die vollzähligen Tage des Monats, die Quote
 und die aktuelle Serie.
 
-Unter „Heute“ steht die laufende Woche als sieben Ringe nach demselben Prinzip.
-Nur Licht, keine Farbe: gehaltene Tage leuchten weiß, heute trägt einen hellen Ring.
-Ein Tipp darauf öffnet ebenfalls die Bilanz.
+Unter „Heute“ steht die laufende Woche als sieben Ringe nach demselben Prinzip; der
+Ring von heute zeigt den Fortschritt des Tages. Nur Licht, keine Farbe: gehaltene Tage
+leuchten weiß, heute trägt die hellere Spur. Ein Tipp darauf öffnet ebenfalls die Bilanz.
 
 Wer „Bewegung reduzieren“ eingestellt hat, bekommt alle Rückmeldungen ohne Bewegung.
