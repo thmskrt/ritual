@@ -369,19 +369,12 @@ ol { padding: 0; list-style: none; }
    and dark run almost from white to black, which is what reads as mirror
    rather than satin. */
 .card-metal {
-  --mx: calc(50% - (var(--lx) - 0.3) * 46% + var(--scroll, 0) * 0.04%);
-  --my: calc(46% - (var(--ly) - 0.2) * 40% - var(--scroll, 0) * 0.09%);
-  background:
-    radial-gradient(15% 9% at 36% 33%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.7) 30%, rgba(255, 255, 255, 0.2) 62%, transparent 80%),
-    radial-gradient(26% 16% at 80% 26%, rgba(235, 235, 238, 0.55), transparent 72%),
-    radial-gradient(40% 12% at 20% 64%, rgba(200, 200, 204, 0.35), transparent 72%),
-    linear-gradient(180deg,
-      #2c2c2f 0%, #57575b 18%, #a7a7ab 33%, #c9c9cc 40%, #85858a 47.5%,
-      #232326 50%, #3d3d41 56%, #66666b 63%, #2a2a2d 76%, #131315 100%);
-  background-size: 260% 260%;
-  background-position: var(--mx) var(--my);
-  background-repeat: no-repeat;
-  opacity: var(--mirror, 0.86);
+  --mx: calc(60% - (var(--lx) - 0.3) * 70% + var(--scroll, 0) * 0.05%);
+  --my: calc(70% - (var(--ly) - 0.2) * 60% - var(--scroll, 0) * 0.1%);
+  background: var(--room) var(--mx) var(--my) / 175% auto no-repeat, #2a2a2d;
+  /* metal gives back about four fifths of the light, a little harder */
+  filter: brightness(0.8) contrast(1.12);
+  opacity: var(--mirror, 1);
 }
 /* the metal tints its reflection with its own colour: blue for sapphire,
    red for ruby, gold for onyx. A colour blend keeps the mirror's light and
@@ -400,7 +393,7 @@ ol { padding: 0; list-style: none; }
   mix-blend-mode: multiply;
   opacity: 0.55;
 }
-.card[data-tier='0'] { --tinting: 0.35; --mirror: 0.78; }
+.card[data-tier='0'] { --tinting: 0.35; --mirror: 0.92; }
 .card[data-tier='6'] { --tinting: 1; }
 
 .card-rosette {
@@ -468,9 +461,9 @@ ol { padding: 0; list-style: none; }
      the bright parts of the reflection as well as the dark */
   color: color-mix(in oklab, var(--ink), white 28%);
   text-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.55),
-    0 0 1px rgba(0, 0, 0, 0.7),
-    0 0 0.5px rgba(0, 0, 0, 0.6);
+    0 1px 0 rgba(0, 0, 0, 0.6),
+    0 0 1px rgba(0, 0, 0, 0.8),
+    0 0 3px rgba(0, 0, 0, 0.35);
 }
 
 .card-brand {
@@ -570,9 +563,9 @@ ol { padding: 0; list-style: none; }
 
 .card-sheen {
   background: radial-gradient(60% 80% at calc(var(--lx) * 100%) calc(var(--ly) * 100%),
-    rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.12) 50%, transparent 75%);
+    rgba(255, 255, 255, 0.4), transparent 70%);
   mix-blend-mode: overlay;
-  opacity: 0.9;
+  opacity: 0.5;
 }
 
 /* The glass: a clear coat over the metal, a touch brighter towards the top
