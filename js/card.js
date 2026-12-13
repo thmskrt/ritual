@@ -78,32 +78,6 @@ export const TEXTURES = {
   brushed: noise('0.0025 0.75', 2, 9),
 };
 
-// ── The reflection ────────────────────────────────────────────────────────
-// What a polished card gives back, kept abstract: large fields of light with
-// crisp edges and deep dark between them, the way chrome looks under studio
-// light. Nothing in it can be recognised; the hard boundaries between light
-// and dark are what make the surface read as mirror.
-const ROOM = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 760'>
-<defs>
-<linearGradient id='d' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#202024'/><stop offset='.55' stop-color='#0d0d0f'/><stop offset='1' stop-color='#18181b'/></linearGradient>
-<linearGradient id='k1' x1='0' y1='0' x2='1' y2='.6'><stop offset='0' stop-color='#ffffff'/><stop offset='.55' stop-color='#d9dadd'/><stop offset='1' stop-color='#8d8f93'/></linearGradient>
-<linearGradient id='k2' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#7c7d81'/><stop offset='.5' stop-color='#b9babd'/><stop offset='1' stop-color='#55565a'/></linearGradient>
-<linearGradient id='k3' x1='0' y1='1' x2='1' y2='0'><stop offset='0' stop-color='#3a3b3e'/><stop offset='1' stop-color='#6a6b6f'/></linearGradient>
-<filter id='a'><feGaussianBlur stdDeviation='1.2'/></filter>
-<filter id='b' x='-30%' y='-30%' width='160%' height='160%'><feGaussianBlur stdDeviation='26'/></filter>
-</defs>
-<rect width='1200' height='760' fill='url(#d)'/>
-<g filter='url(#b)' opacity='.35'><path d='M0 0H760C700 120 560 230 380 300S90 420 0 470Z' fill='#fff'/></g>
-<g filter='url(#a)'>
-<path d='M0 0H720C660 110 530 215 360 285S80 400 0 445Z' fill='url(#k1)'/>
-<path d='M1200 120C1040 210 900 330 820 470S700 700 690 760H1200Z' fill='url(#k2)'/>
-<path d='M0 640C220 600 420 610 600 660S820 740 860 760H0Z' fill='url(#k3)'/>
-</g>
-</svg>`;
-
-export const ROOM_URL = `url("data:image/svg+xml;utf8,${encodeURIComponent(ROOM.replace(/\n/g, ''))}")`;
-if (typeof document !== 'undefined') document.documentElement.style.setProperty('--room', ROOM_URL);
-
 // ── Chip ──────────────────────────────────────────────────────────────────
 
 const CHIP = {
