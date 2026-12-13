@@ -1,11 +1,11 @@
-import { todayKey, addDays, formatLong, formatShort, memberSince, msUntilMidnight, weekdayIndex, monthShort } from './dates.js';
+import { todayKey, addDays, formatLong, formatShort, memberSince, msUntilMidnight, weekdayIndex, monthShort, monthName, formatCompact } from './dates.js';
 import { TIERS, MAX_TIER, tierIndex, tierProgress } from './tiers.js';
 import { habitStreak, cardStreak, canToggle, bestRun, totalDone, habitDoneFn, dayCompleteFn, firstDayOf } from './streak.js';
 import { load, save, blankState, sanitize, clear, newId } from './store.js';
 import { createCard, TEXTURES, rosetteURL, requestMotion } from './card.js';
 import { setOdometer } from './odometer.js';
 import { feedback, configureFeedback } from './sound.js';
-import { Spring } from './spring.js';
+import { Spring, MOTION } from './spring.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const root = document.documentElement;
@@ -13,6 +13,7 @@ root.style.setProperty('--tex-matte', TEXTURES.matte);
 root.style.setProperty('--tex-brushed', TEXTURES.brushed);
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const PI = Math.PI;
 const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion.matches ? Math.min(ms, 30) : ms));
 
 // Restart a one-shot CSS animation by re-adding its class, and take the class
@@ -26,22 +27,6 @@ function replay(el, cls, ms) {
   el[`_${cls}`] = setTimeout(() => el.classList.remove(cls), ms);
 }
 
-// Hairline rings that run outwards from an element: the shock of a stamp.
-function shock(el, n = 2, { scale = 2.4, step = 0.45, gap = 90, dur = 700, radius = '50%' } = {}) {
-  if (!el || reduceMotion.matches) return;
-  for (let i = 0; i < n; i++) {
-    const r = document.createElement('i');
-    r.className = 'shock';
-    r.setAttribute('aria-hidden', 'true');
-    r.style.setProperty('--s', String(scale + i * step));
-    r.style.borderRadius = radius;
-    r.style.animationDuration = `${dur}ms`;
-    r.style.animationDelay = `${i * gap}ms`;
-    el.appendChild(r);
-    setTimeout(() => r.remove(), dur + i * gap + 60);
-  }
-}
-
 function countUp(el, to) {
   if (reduceMotion.matches || to <= 0) {
     el.textContent = String(to);
@@ -49,26 +34,27 @@ function countUp(el, to) {
   }
   el.textContent = '0';
   new Spring(0, {
-    response: 0.9,
-    bounce: 0,
+    ...MOTION.slow,
     precision: 0.3,
     onUpdate: (v) => { el.textContent = String(Math.round(v)); },
   }).to(to);
 }
 
 // ── Physics ───────────────────────────────────────────────────────────────
-// Everything that moves runs on springs (js/spring.js): it keeps its
-// momentum when interrupted and settles like a physical object.
+// Everything that moves runs on springs (js/spring.js), tuned in fractions
+// of π (MOTION). Motion follows the principles of fluid interfaces: it
+// answers the finger at once, can be interrupted at any point, carries its
+// velocity into the next move, and settles without fuss. Frequent actions
+// move little; only rare events move much.
 
-// Pressable controls sink under the finger and spring back when released.
-const PRESSABLE = '.seal, .btn, .btn-quiet, .pick, .catchup, .add, .icon-btn, .status, .toggle, .ladder li';
-const pressDepth = (el) => (el.matches('.seal') ? 0.86 : el.matches('.status, .add, .ladder li, .toggle') ? 0.985 : 0.95);
+// Pressable controls sink under the finger and rise again when released.
+const PRESSABLE = '.seal, .btn, .btn-quiet, .pick, .catchup, .add, .icon-btn, .status, .toggle, .ladder li, .top-date, .cal-day';
+const pressDepth = (el) => (el.matches('.seal') ? 0.92 : el.matches('.status, .add, .ladder li, .toggle') ? 0.985 : 0.96);
 
 function pressSpring(el) {
   if (!el._press) {
     el._press = new Spring(1, {
-      response: 0.32,
-      bounce: 0.42,
+      ...MOTION.soft,
       precision: 0.0005,
       onUpdate: (v) => { el.style.scale = Math.abs(v - 1) < 0.0005 ? '' : v.toFixed(4); },
     });
@@ -81,30 +67,16 @@ document.addEventListener('pointerdown', (e) => {
   const el = e.target.closest(PRESSABLE);
   if (!el || el.disabled) return;
   pressed = el;
-  pressSpring(el).config(0.2, 0).to(pressDepth(el));
+  // contact is immediate: a quick spring with no overshoot
+  pressSpring(el).config(MOTION.quick.response * 0.5, 0).to(pressDepth(el));
 }, { passive: true });
 const unpress = () => {
   if (!pressed) return;
-  pressSpring(pressed).config(0.36, 0.45).to(1);
+  pressSpring(pressed).config(MOTION.soft.response, MOTION.soft.bounce).to(1);
   pressed = null;
 };
 document.addEventListener('pointerup', unpress, { passive: true });
 document.addEventListener('pointercancel', unpress, { passive: true });
-
-// A blow that makes something shudder and come to rest: a fast, lightly
-// damped spring struck sideways.
-function shake(el, strength = 1) {
-  if (!el || reduceMotion.matches) return;
-  if (!el._shake) {
-    el._shake = new Spring(0, {
-      response: 0.13,
-      bounce: 0.62,
-      precision: 0.05,
-      onUpdate: (v) => { el.style.translate = Math.abs(v) < 0.05 ? '' : `${v.toFixed(2)}px 0`; },
-    });
-  }
-  el._shake.kick(-520 * strength);
-}
 
 function clockText(ms) {
   const t = Math.max(0, Math.floor(ms / 1000));
@@ -143,15 +115,6 @@ function greeting() {
   return state.profile.name ? `${part}, ${state.profile.name}.` : `${part}.`;
 }
 
-function briefing(snap) {
-  const n = state.habits.length;
-  if (!n) return 'Legen Sie Ihr erstes Ritual an. Die Karte beginnt zu zählen, sobald Sie es halten.';
-  const open = state.habits.filter((h) => !snap.habits[h.id].todayDone).length;
-  if (open === 0) return 'Alle Rituale für heute sind erfüllt.';
-  if (open === n) return n === 1 ? 'Heute steht ein Ritual an.' : `Heute stehen ${word(n)} Rituale an.`;
-  return open === 1 ? 'Noch ein Ritual ist offen.' : `Noch ${word(open)} Rituale sind offen.`;
-}
-
 // ── State ─────────────────────────────────────────────────────────────────
 
 function snapshot() {
@@ -188,17 +151,16 @@ function render() {
   root.style.setProperty('--accent', tier.ink);
   root.style.setProperty('--tint', tier.base[0]);
 
-  $('#today-date').textContent = formatLong(today);
+  $('#today-date').textContent = formatCompact(today);
+  $('#open-calendar').setAttribute('aria-label', `${formatLong(today)}. Bilanz der letzten Tage öffnen`);
   $('#today-date').dateTime = today;
   $('#greeting').textContent = greeting();
-  $('#briefing').textContent = briefing(snap);
 
   mainCard.update({
     tier: snap.card.tier,
     name: state.profile.name,
     since: memberSince(state.profile.since),
     streak: snap.card.count,
-    best: bestRun(dayCompleteFn(state.habits), today, firstDayOf(state.habits)),
   });
   const total = state.habits.length;
   const doneToday = state.habits.filter((h) => snap.habits[h.id].todayDone).length;
@@ -209,39 +171,63 @@ function render() {
   renderList(snap);
 }
 
+// The way to the next card, as a bar of days (or weeks, on the long
+// stretches) that shades from the colour of the card you hold into the
+// colour of the next one.
 function renderStatus(snap) {
   const c = snap.card;
   const p = tierProgress(c.count);
-  $('#status-now').textContent = TIERS[p.idx].name;
-  $('#status-fill').style.setProperty('--p', p.ratio);
-
-  // the next card's colour bleeds into the track as it comes within reach
+  const cur = TIERS[p.idx];
+  const next = p.next === null ? null : TIERS[p.next];
   const btn = $('#open-status');
+  btn.style.setProperty('--now-ink', cur.ink);
+  btn.style.setProperty('--now-a', cur.base[0]);
+  btn.style.setProperty('--now-b', cur.base[1]);
+  btn.style.setProperty('--next-ink', (next ?? cur).ink);
+  btn.style.setProperty('--next-a', (next ?? cur).base[0]);
+  btn.classList.toggle('is-max', !next);
+  btn.classList.toggle('is-close', !!next && p.remaining <= 3);
+  $('#status-now').textContent = cur.name;
+
+  const bar = $('#status-bar');
+  let segs;
+  let fill;
   let text;
-  if (p.next === null) {
-    $('#status-next').textContent = '';
-    btn.classList.remove('is-close');
-    text = 'Höchste Stufe. Darüber gibt es nichts.';
+  if (!next) {
+    $('#status-kicker').textContent = 'Höchste Stufe';
+    $('#status-next').textContent = cur.name;
+    setOdometer($('#status-left'), c.count, 1);
+    $('#status-unit').textContent = c.count === 1 ? 'Tag' : 'Tage';
+    segs = 12;
+    fill = () => 1;
+    text = 'Darüber gibt es nichts.';
   } else {
-    const next = TIERS[p.next].name;
-    $('#status-next').textContent = next;
-    btn.style.setProperty('--next-ink', TIERS[p.next].ink);
-    btn.classList.toggle('is-close', p.remaining <= 3);
-    if (p.remaining === 1 && !c.todayDone && !c.yesterdayOpen && state.habits.length) {
-      text = `${next} ist heute erreichbar.`;
-    } else if (p.remaining === 1 && c.todayDone && !c.atRisk) {
-      text = `Morgen erreichen Sie ${next}.`;
-    } else {
-      text = `Noch ${days(p.remaining)} bis ${next}.`;
-    }
+    $('#status-kicker').textContent = 'Nächste Stufe';
+    $('#status-next').textContent = next.name;
+    setOdometer($('#status-left'), p.remaining, 1);
+    $('#status-unit').textContent = p.remaining === 1 ? 'Tag' : 'Tage';
+    const span = next.days - cur.days;
+    const done = c.count - cur.days;
+    segs = span <= 16 ? span : Math.ceil(span / 7);
+    const per = span / segs;
+    fill = (i) => Math.max(0, Math.min(1, (done - i * per) / per));
+    if (p.remaining === 1 && !c.todayDone && !c.yesterdayOpen && state.habits.length) text = 'Heute erreichbar.';
+    else if (p.remaining === 1 && c.todayDone && !c.atRisk) text = 'Morgen erreicht.';
+    else text = `${c.count} von ${next.days} Tagen`;
   }
-  $('#status-text').innerHTML = '';
-  const span = document.createElement('span');
-  span.textContent = text;
-  const more = document.createElement('span');
-  more.className = 'more';
-  more.textContent = 'Alle Stufen';
-  $('#status-text').append(span, more);
+  if (bar.children.length !== segs) {
+    bar.innerHTML = '<i></i>'.repeat(segs);
+    bar.classList.toggle('is-weeks', !!next && next.days - cur.days > 16);
+  }
+  [...bar.children].forEach((el, i) => {
+    el.style.setProperty('--i', i);
+    el.style.setProperty('--mix', `${Math.round((segs > 1 ? i / (segs - 1) : 1) * 100)}%`);
+    el.style.setProperty('--f', fill(i).toFixed(3));
+  });
+  $('#status-text').textContent = text;
+  btn.setAttribute('aria-label', next
+    ? `Nächste Stufe ${next.name}, noch ${days(p.remaining)}. Alle Stufen ansehen`
+    : `Höchste Stufe ${cur.name}. Alle Stufen ansehen`);
 }
 
 function renderRisk(snap) {
@@ -272,8 +258,7 @@ function createRow(h) {
     </button>
     <button class="seal" type="button" data-action="toggle" aria-pressed="false">${CHECK_SVG}</button>
     <div class="ritual-meta">
-      <span class="pips" aria-hidden="true">${'<i class="pip"></i>'.repeat(MAX_TIER)}</span>
-      <span class="ritual-tier"></span>
+      <span class="tier-tag"><i class="tone-dot"></i><span class="ritual-tier"></span></span>
       <span class="notches" aria-hidden="true">${'<i class="notch"></i>'.repeat(7)}</span>
     </div>
     <button class="catchup" type="button" data-action="catchup" hidden></button>`;
@@ -282,7 +267,11 @@ function createRow(h) {
 
 function updateRow(li, h, s) {
   const yesterday = addDays(today, -1);
-  li.style.setProperty('--hink', TIERS[s.tier].ink);
+  const t = TIERS[s.tier];
+  li.style.setProperty('--hink', t.ink);
+  li.style.setProperty('--ta', t.base[0]);
+  li.style.setProperty('--tb', t.base[1]);
+  li.dataset.tier = s.tier;
   li.classList.toggle('is-done', s.todayDone);
 
   $('.ritual-name', li).textContent = h.name;
@@ -293,7 +282,6 @@ function updateRow(li, h, s) {
   seal.setAttribute('aria-pressed', String(s.todayDone));
   seal.setAttribute('aria-label', `${h.name} heute erledigt`);
 
-  li.querySelectorAll('.pip').forEach((p, i) => p.classList.toggle('on', i < s.tier));
   $('.ritual-tier', li).textContent = TIERS[s.tier].name;
 
   li.querySelectorAll('.notch').forEach((n, i) => {
@@ -411,34 +399,28 @@ function toggle(id, key) {
   const dayDone = !before.card.todayDone && after.card.todayDone;
 
   if (queue.length) {
-    if (dayDone) setTimeout(() => mainCard.impulse({ y: -260, lift: 0.3 }), 120);
     setTimeout(() => runCeremonies(queue), reduceMotion.matches ? 0 : 650);
   } else if (cardRescued) {
     setTimeout(() => {
       feedback.rescue();
       mainCard.sweep();
-      mainCard.impulse({ y: -300, ry: 120, lift: 0.3 });
+      mainCard.impulse({ y: -90, lift: 0.05 });
       announce('Serie gerettet', days(after.card.count), `Serie gerettet. ${days(after.card.count)}.`);
     }, 260);
   } else if (dayDone) {
-    // the card is thrown up and comes down hard: the day is complete. The
-    // blow lands when the spring carries it back through rest.
+    // the day is complete: the card rises a little towards you, the light
+    // runs across it once, and it settles back
     setTimeout(() => {
-      mainCard.impulse({ y: -1050, rx: 230, lift: 0.9 }, {
-        onLand: () => {
-          feedback.dayComplete();
-          mainCard.sweep();
-          shake($('.layout'));
-          const pick = TURNDOWN[Math.floor(Math.random() * TURNDOWN.length)];
-          if (after.card.atRisk) announce('Heute vollzählig', 'Gestern offen', 'Heute vollzählig. Gestern fehlt noch.');
-          else announce('Vollzählig', `Tag ${after.card.count}`, pick(after.card.count));
-        },
-      });
+      mainCard.impulse({ y: -120, rx: 36, lift: 0.07 });
+      feedback.dayComplete();
+      mainCard.sweep();
+      const pick = TURNDOWN[Math.floor(Math.random() * TURNDOWN.length)];
+      if (after.card.atRisk) announce('Heute vollzählig', 'Gestern offen', 'Heute vollzählig. Gestern fehlt noch.');
+      else announce('Vollzählig', `Tag ${after.card.count}`, pick(after.card.count));
     }, 160);
   } else {
-    // each check nudges the card from below, a little harder each time
-    const n = state.habits.filter((x) => x.log[today] === true).length;
-    setTimeout(() => mainCard.impulse({ y: -170 - n * 40, lift: 0.18 }), 90);
+    // each check lifts the card by a breath
+    setTimeout(() => mainCard.impulse({ lift: 0.035 }), 90);
     if (habitRescued) {
       setTimeout(() => {
         feedback.rescue();
@@ -448,9 +430,9 @@ function toggle(id, key) {
   }
 }
 
-// The chain reaction of a check: the seal is struck, a shock runs out of it,
-// the row floods with the tier's colour, the dotted leader burns through to
-// a solid line and the streak jumps.
+// A check: the seal is pressed home, the row takes on the tier's colour for
+// a moment, the dotted leader draws through to a solid line and the streak
+// turns over.
 function fire(li, isToday) {
   const origin = isToday ? $('.seal', li) : $('.catchup', li);
   if (origin && !reduceMotion.matches) {
@@ -459,17 +441,15 @@ function fire(li, isToday) {
     li.style.setProperty('--ox', `${o.left + o.width / 2 - r.left}px`);
     li.style.setProperty('--oy', `${o.top + o.height / 2 - r.top}px`);
   }
-  replay(li, 'is-firing', 900);
+  replay(li, 'is-firing', 1400);
   if (isToday) {
-    // the stamp: driven in, then sprung back up past its rest
-    const seal = $('.seal', li);
-    const sp = pressSpring(seal);
-    sp.config(0.38, 0.5);
-    sp.value = Math.min(sp.value, 0.8);
-    sp.to(1, 9);
-    shock(seal, 2);
+    // the seal is pressed home and rises again with a trace of weight
+    const sp = pressSpring($('.seal', li));
+    sp.config(MOTION.soft.response, MOTION.soft.bounce);
+    sp.value = Math.min(sp.value, 0.9);
+    sp.to(1);
   }
-  replay($('.ritual-streak', li), 'punch', 700);
+  replay($('.ritual-streak', li), 'punch', 1200);
 }
 
 // Good news goes where the eye is: under the card if it is in view, otherwise
@@ -546,32 +526,27 @@ function ceremony(c) {
     void el.offsetWidth;
     el.classList.add('is-on');
 
-    // The old card trembles while its edge charges up, then turns over and
-    // comes back as the new one in a flood of its colour.
+    // The old card's edge charges up. Then it turns towards the light, and
+    // as it catches it, it is the new card; the room fills with its colour.
     (async () => {
-      await wait(850);
+      await wait(Math.round(PI * 300));
       card.charge(1);
-      card.tremble(820);
-      feedback.tension(reduceMotion.matches ? 0 : 820);
-      await wait(820);
-      // the card gives: it is flung round once, comes back as the new one
-      // and lands in a flood of its colour
-      card.flip({
-        velocity: 1500,
-        onHalf: () => card.update({ ...data, tier: c.to, streak: c.count }),
-        onFull: () => {
+      feedback.tension(reduceMotion.matches ? 0 : 900);
+      await wait(900);
+      card.glance({
+        angle: 32,
+        lift: 0.05,
+        onPeak: () => {
+          card.update({ ...data, tier: c.to, streak: c.count });
           const r = object.getBoundingClientRect();
           el.style.setProperty('--fx', `${r.left + r.width / 2}px`);
           el.style.setProperty('--fy', `${r.top + r.height / 2}px`);
           el.classList.add('is-bang');
           feedback.upgrade();
-          shock(object, 3, { scale: 1.06, step: 0.06, gap: 90, dur: 650, radius: '4.6% / 7.3%' });
-          shake($('.ceremony-inner', el), 1.3);
-          card.impulse({ y: 200, lift: -0.4 });
-          setTimeout(() => card.sweep(), 500);
+          card.sweep();
         },
       });
-      await wait(1100);
+      await wait(1400);
       feedback.stamp();
     })();
 
@@ -590,7 +565,7 @@ function ceremony(c) {
     };
     ok.addEventListener('click', done);
     document.addEventListener('keydown', onKey);
-    setTimeout(() => ok.focus({ preventScroll: true }), reduceMotion.matches ? 0 : 3200);
+    setTimeout(() => ok.focus({ preventScroll: true }), reduceMotion.matches ? 0 : 3600);
   });
 }
 
@@ -603,8 +578,7 @@ const isPhone = () => matchMedia('(max-width: 699px)').matches;
 function sheetSpring(d) {
   if (!d._spring) {
     d._spring = new Spring(0, {
-      response: 0.44,
-      bounce: 0.14,
+      ...MOTION.smooth,
       precision: 0.3,
       onUpdate: (v) => {
         d.style.transform = Math.abs(v) < 0.3 ? '' : `translateY(${v.toFixed(1)}px)`;
@@ -628,7 +602,7 @@ function openSheet(id) {
     d.showModal();
     sp.set(isPhone() ? d.offsetHeight : 48);
   }
-  sp.config(0.44, 0.14).to(0);
+  sp.config(MOTION.smooth.response * 0.75, 0).to(0);
   return d;
 }
 
@@ -637,7 +611,7 @@ function closeSheet(d, velocity = 0) {
   const h = isPhone() ? d.offsetHeight : 48;
   d._closeAt = h;
   d.classList.add('is-closing');
-  sheetSpring(d).config(0.34, 0).to(h + 24, velocity);
+  sheetSpring(d).config(MOTION.quick.response * 0.75, 0).to(h + 24, velocity);
 }
 
 function attachSheetDrag(d) {
@@ -692,7 +666,7 @@ function attachSheetDrag(d) {
       feedback.soft();
       closeSheet(d, Math.max(speed, 0));
     } else {
-      sheetSpring(d).config(0.44, 0.2).to(0, speed);
+      sheetSpring(d).config(MOTION.soft.response * 0.75, MOTION.soft.bounce).to(0, speed);
     }
   };
   d.addEventListener('touchend', end);
@@ -779,6 +753,96 @@ function renderLadder() {
   });
   const hint = $('#sheet-status .sheet-hint');
   hint.innerHTML = `Ihre Karte zählt Tage, an denen Sie <em>alle</em> Rituale erfüllt haben. Jedes Ritual sammelt zusätzlich eigene Stufen. Ihre Bestmarke: <em>${days(best)}</em>.`;
+}
+
+// calendar: how the last days went, one ring per day
+let calMonth = null;
+const ym = (key) => key.slice(0, 7);
+function shiftMonth(m, n) {
+  let [y, mo] = m.split('-').map(Number);
+  mo += n;
+  while (mo < 1) { mo += 12; y--; }
+  while (mo > 12) { mo -= 12; y++; }
+  return `${y}-${String(mo).padStart(2, '0')}`;
+}
+const firstMonth = () => ym([state.profile.since, firstDayOf(state.habits) || today].sort()[0]);
+
+// share of the rituals due that day that were kept; null before the first
+function dayScore(key) {
+  let due = 0;
+  let done = 0;
+  for (const h of state.habits) {
+    if (h.createdAt > key) continue;
+    due++;
+    if (h.log[key] === true) done++;
+  }
+  return due ? done / due : null;
+}
+
+$('#open-calendar').addEventListener('click', () => {
+  calMonth = ym(today);
+  renderCalendar();
+  openSheet('sheet-calendar');
+});
+$('#cal-prev').addEventListener('click', () => {
+  if (calMonth > firstMonth()) { calMonth = shiftMonth(calMonth, -1); renderCalendar(); feedback.soft(); }
+});
+$('#cal-next').addEventListener('click', () => {
+  if (calMonth < ym(today)) { calMonth = shiftMonth(calMonth, 1); renderCalendar(); feedback.soft(); }
+});
+
+function renderCalendar() {
+  const first = `${calMonth}-01`;
+  const lead = weekdayIndex(first);
+  const snap = snapshot();
+  $('#cal-month').textContent = `${monthName(first)} ${first.slice(0, 4)}`;
+  $('#cal-prev').disabled = calMonth <= firstMonth();
+  $('#cal-next').disabled = calMonth >= ym(today);
+
+  let html = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d) => `<span class="cal-wd" aria-hidden="true">${d}</span>`).join('');
+  html += '<span class="cal-pad"></span>'.repeat(lead);
+  let full = 0;
+  let counted = 0;
+  let kept = 0;
+  const targets = [];
+  for (let d = first, i = 0; ym(d) === calMonth; d = addDays(d, 1), i++) {
+    const n = Number(d.slice(8));
+    const cls = ['cal-day'];
+    let p = 0;
+    let label;
+    if (d > today) {
+      cls.push('is-future');
+      label = `${n}.`;
+    } else {
+      const sc = dayScore(d);
+      if (sc === null) {
+        cls.push('is-void');
+        label = `${n}.: noch keine Rituale`;
+      } else {
+        p = sc;
+        // today only counts once it is complete; until then it is still open
+        if (d !== today || sc === 1) { counted++; kept += sc; if (sc === 1) full++; }
+        cls.push(sc === 1 ? 'is-full' : sc > 0 ? 'is-part' : d === today ? 'is-open' : 'is-miss');
+        label = `${n}.: ${Math.round(sc * 100)} Prozent`;
+      }
+    }
+    if (d === today) cls.push('is-today');
+    targets.push(p);
+    html += `<span class="${cls.join(' ')}" role="gridcell" aria-label="${label}" style="--i:${i}"><b>${n}</b></span>`;
+  }
+  const grid = $('#cal-grid');
+  grid.innerHTML = html;
+  // the rings draw themselves, one day after the other
+  const cells = grid.querySelectorAll('.cal-day');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    cells.forEach((c, i) => c.style.setProperty('--p', targets[i].toFixed(3)));
+  }));
+
+  const rate = counted ? Math.round((kept / counted) * 100) : 0;
+  $('#cal-stats').innerHTML = `
+    <div class="hd-stat"><b>${full}</b><span class="label">Vollzählig</span></div>
+    <div class="hd-stat"><b>${rate}<small>%</small></b><span class="label">Quote</span></div>
+    <div class="hd-stat"><b>${snap.card.count}</b><span class="label">Serie</span></div>`;
 }
 
 // habit detail

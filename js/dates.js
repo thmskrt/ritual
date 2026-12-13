@@ -46,9 +46,21 @@ export function formatLong(key) {
   return `${WEEKDAYS[weekdayIndex(key)]}, ${d}. ${MONTHS[m - 1]}`;
 }
 
+const WEEKDAYS_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+// "Fr., 13. Dez", for tight places
+export function formatCompact(key) {
+  const [, m, d] = key.split('-').map(Number);
+  return `${WEEKDAYS_SHORT[weekdayIndex(key)]}., ${d}. ${MONTHS_SHORT[m - 1]}`;
+}
+
 export function formatShort(key) {
   const [y, m, d] = key.split('-').map(Number);
   return `${d}. ${MONTHS_SHORT[m - 1]} ${y}`;
+}
+
+export function monthName(key) {
+  return MONTHS[Number(key.slice(5, 7)) - 1];
 }
 
 export function monthShort(key) {

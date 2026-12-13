@@ -109,38 +109,62 @@ Rezeption eines guten Hotels.
 Jede Handlung bekommt eine körperliche Antwort, ohne Konfetti, Leuchten oder Emoji:
 Metall, Prägung und Mechanik.
 
-- **Abhaken:** Das Siegel wird eingeschlagen, eine Druckwelle läuft heraus, die Zeile
-  färbt sich kurz in der Farbe der Stufe, die Punktlinie brennt zu einer durchgehenden
-  Linie durch und die Serie springt. Jedes weitere Ritual des Tages klingt einen Ton höher.
+- **Abhaken:** Das Siegel wird eingedrückt, die Zeile färbt sich kurz in der Farbe der
+  Stufe, die Punktlinie zieht sich zu einer durchgehenden Linie und die Serie rollt
+  weiter. Jedes weitere Ritual des Tages klingt einen Ton höher.
 - **Die Karte lädt sich auf:** Der Fortschritt des Tages läuft als Gravurlinie um den
-  Kartenrand. Ist sie geschlossen, hebt sich die Karte und schlägt auf; der Bildschirm
-  bebt kurz. Ist die Karte gerade nicht zu sehen, meldet die Leiste oben den Tag.
-- **Aufstieg:** Die alte Karte zittert unter Last, während sich ihr Rand auflädt. Dann
-  dreht sie sich, die neue Farbe flutet den Bildschirm, der Name der Stufe schlägt ein und
-  der nächste Stein wird gesetzt.
+  Kartenrand. Ist sie geschlossen, hebt sich die Karte ein Stück und das Licht läuft
+  einmal über sie. Ist sie gerade nicht zu sehen, meldet die Leiste oben den Tag.
+- **Stufenleiste:** Unter der Karte steht die nächste Stufe mit den verbleibenden Tagen
+  in großen Ziffern und einer Leiste aus Tagen (auf langen Strecken aus Wochen), die von
+  der Farbe der eigenen Karte in die der nächsten übergeht.
+- **Rituale:** Jedes Ritual trägt seine Stufe als Plakette in den Farben der Karte
+  dieser Stufe.
 - **Spannung:** Droht eine Serie zu fallen, läuft ein Countdown bis Mitternacht mit
-  Sekunden. Rückt die nächste Stufe auf drei Tage heran, zieht ihre Farbe in die Leiste.
+  Sekunden. Rückt die nächste Stufe auf drei Tage heran, nimmt die Leiste ihre Farbe an.
 - **App-Gefühl:** Blätter lassen sich nach unten wegwischen, Zahlen zählen hoch, und auf
   dem Telefon folgt der Glanz der Karte der Neigung des Geräts (auf dem iPhone nach einem
   Tipp auf die Karte und einer Freigabe).
 - **Haptik auf dem iPhone:** Safari kennt keine Vibration. Seit iOS 18 löst ein
   verborgener Systemschalter die Haptik aus; andere Telefone vibrieren direkt.
 
-## Physik und Metall
+## Physik, Glas und Metall
 
-Nichts bewegt sich auf einer festen Zeitkurve. Jede Bewegung ist eine Feder mit Masse,
-Steifigkeit und Dämpfung (`js/spring.js`): Sie übernimmt den Schwung, den der Finger
-mitgibt, und kommt mit einem kurzen Nachfedern zur Ruhe. Das gilt für die Karte, die
-rollenden Ziffern, die Blätter, das Eindrücken jeder Taste und das Beben bei einem
-Aufstieg. Wo CSS-Übergänge bleiben, laufen sie auf Federkurven, die aus derselben
-Formel berechnet sind.
+Bewegung folgt den Grundsätzen flüssiger Oberflächen, wie Apple sie beschreibt: Sie
+antwortet sofort auf den Finger, lässt sich jederzeit unterbrechen, nimmt die
+Geschwindigkeit in die nächste Bewegung mit und kommt ohne Getue zur Ruhe. Häufige
+Handlungen bewegen wenig; nur seltene Ereignisse bewegen viel.
 
-- **Die Karte zum Anfassen:** Sie lässt sich greifen, ziehen und mit Schwung umdrehen.
-  Auf der Rückseite stehen Magnetstreifen, Unterschriftsfeld mit Namen, die Bestmarke
-  und die Stufe mit ihrer Farbe. Ein Tipp dreht sie zurück, nach einigen Sekunden dreht
-  sie sich von selbst wieder um.
-- **Metall:** Ein Lichtband wandert mit jeder Neigung über die Oberfläche, die Gravur der
-  Rosette blitzt dort auf, wo das Licht steht, und der Rand fängt das Licht wie eine
-  gefräste Kante. Matt, gebürstet, Titan und Lack reflektieren unterschiedlich stark.
+Jede Bewegung ist eine Feder (`js/spring.js`), und jeder Wert, der Bewegung oder Optik
+bestimmt, ist ein Bruchteil von π:
+
+| Wert | π | Wofür |
+|---|---|---|
+| Ansprechzeit | π/6 s, π/4 s, π/3 s | unter dem Finger, die meisten Dinge, Ankünfte |
+| Nachfedern | 0 oder 1/π² | ruhig, mit einer Spur Gewicht |
+| Raster | π·4 px | Abstände |
+| Radien | π px, 2π px, 4π px | Ecken |
+| Deckkraft | 1/π, 1/π², 1/π³ | ruhige Ebenen, Haarlinien |
+| Schrift | 13 px · (√(π/2))ⁿ | Größenstufen |
+| Glas | π/2 | so viel weiter wandert der Glanz auf dem Glas als auf dem Metall |
+| Lichtdrift | 4π s und 6π s | Perioden, in denen das Licht über die ruhende Karte zieht |
+
+- **Die Karte:** Metall unter Glas. Das Metall trägt ein breites Lichtband, das Glas
+  darüber eine scharfe Spiegelung, die weiter wandert; dadurch wirkt die Oberfläche
+  tief. Die Gravur blitzt, wo das Licht steht, und die gefräste Kante wird heller, je
+  weiter die Karte geneigt ist.
+- **Bewegen:** Die Karte lässt sich greifen und neigen, höchstens um 35°. Ab etwa zwei
+  Dritteln davon gibt sie nach wie ein Gummiband. Losgelassen schwingt sie mit dem
+  Schwung des Fingers zurück. Liegt sie unberührt, zieht das Licht langsam über sie.
+- **Aufstieg:** Der Rand der alten Karte lädt sich auf, dann dreht sie sich dem Licht
+  zu. Im Moment, in dem sie es fängt, ist sie die neue Karte, und ihre Farbe füllt
+  den Raum.
+
+## Bilanz
+
+Ein Tipp auf das Datum oben öffnet den Kalender: ein Ring pro Tag, so weit
+geschlossen, wie die Rituale dieses Tages gehalten wurden; ein voller Kreis für
+einen vollzähligen Tag. Darüber stehen die vollzähligen Tage des Monats, die Quote
+und die aktuelle Serie.
 
 Wer „Bewegung reduzieren“ eingestellt hat, bekommt alle Rückmeldungen ohne Bewegung.

@@ -1,6 +1,6 @@
 import { TIERS } from './tiers.js';
 import { setOdometer } from './odometer.js';
-import { Spring, schedule } from './spring.js';
+import { Spring, schedule, MOTION } from './spring.js';
 
 // ── Guilloche ─────────────────────────────────────────────────────────────
 // Each ring is a bundle of closed waves r(θ) = R + a·sin(kθ + φ) + b·sin(mθ).
@@ -114,14 +114,17 @@ const EDGE = (() => {
     + `H${x0 + r}A${r} ${r} 0 0 1 ${x0} ${y1 - r}V${y0 + r}A${r} ${r} 0 0 1 ${x0 + r} ${y0}Z`;
 })();
 
-// Layers every face shares: lacquered body, surface grain, and the metal
-// itself, whose reflections move with the light.
+// The card is metal under glass. Below: lacquered body, surface grain and
+// the metal, whose reflections move with the light. Above: a clear glass
+// coat with its own, faster reflection, so the two layers part as the card
+// tilts and the surface reads as deep.
 const SURFACE = `
   <div class="card-body"></div>
   <div class="card-texture"></div>
   <div class="card-metal"></div>`;
 const GLOSS = `
   <div class="card-sheen"></div>
+  <div class="card-glass"></div>
   <div class="card-edge"></div>`;
 
 export function createCard(root, { interactive = true } = {}) {
@@ -149,25 +152,11 @@ export function createCard(root, { interactive = true } = {}) {
       <svg class="card-charge" viewBox="0 0 1000 630.5" preserveAspectRatio="none" aria-hidden="true">
         <path pathLength="1" d="${EDGE}"/>
       </svg>
-    </div>
-    ${interactive ? `
-    <div class="card-face card-back" aria-hidden="true">
-      ${SURFACE}
-      <div class="card-stripe"></div>
-      <div class="card-back-content">
-        <div class="card-sign"><span class="card-sign-name"></span></div>
-        <div class="card-best"><small>Bestmarke</small><b></b></div>
-        <p class="card-fine">Diese Karte ist persönlich und nicht übertragbar. Ihr Rang entsteht allein aus gehaltenen Tagen und lässt sich nicht erwerben.</p>
-        <span class="card-back-tier"></span>
-        <span class="card-back-mark">R</span>
-      </div>
-      ${GLOSS}
-    </div>` : ''}`;
+    </div>`;
 
   const q = (s) => root.querySelector(s);
   const els = {
     front: q('.card-front'),
-    back: q('.card-back'),
     tier: q('.card-tier'),
     chip: q('.card-chip-slot'),
     num: q('.card-num'),
@@ -176,9 +165,6 @@ export function createCard(root, { interactive = true } = {}) {
     rosette: q('.card-rosette'),
     glint: q('.card-glint'),
     sinceLabel: q('.card-since small'),
-    signName: q('.card-sign-name'),
-    best: q('.card-best b'),
-    backTier: q('.card-back-tier'),
   };
 
   let currentTier = -1;
@@ -198,17 +184,14 @@ export function createCard(root, { interactive = true } = {}) {
     els.rosette.style.backgroundImage = `url("${rosetteURL(t.rings, t.ink)}")`;
     // the same engraving in white, revealed only where the light falls
     els.glint.style.backgroundImage = `url("${rosetteURL(t.rings, '#ffffff')}")`;
-    if (els.backTier) els.backTier.textContent = `${t.name} · ${t.tone}`;
   }
 
-  function update({ tier = 0, name = '', since = '', streak = 0, sinceLabel = 'Mitglied seit', best }) {
+  function update({ tier = 0, name = '', since = '', streak = 0, sinceLabel = 'Mitglied seit' }) {
     setTier(tier);
     els.name.textContent = name || 'Mitglied';
     els.since.textContent = since;
     els.sinceLabel.textContent = sinceLabel;
     setOdometer(els.num, streak, 3);
-    if (els.signName) els.signName.textContent = name || 'Mitglied';
-    if (els.best) els.best.textContent = String(Math.max(best ?? streak, streak)).padStart(3, '0');
     root.setAttribute('aria-label', `Statuskarte ${TIERS[tier].name}, ${streak} Tage in Folge`);
   }
 
@@ -236,10 +219,10 @@ export function createCard(root, { interactive = true } = {}) {
 }
 
 // ── Light ─────────────────────────────────────────────────────────────────
-// One fixed light above and to the left of the viewer. As a face turns, its
-// reflection travels across it: the band of light on the metal, the bright
-// spot, the glint along the edge facing the light, and the engraved lines
-// that catch it.
+// One fixed light above and to the left of the viewer. As the card turns,
+// its reflections travel across it: the broad band on the metal, the glare
+// on the glass (which travels further, being nearer), the bright spot, the
+// glint along the edge facing the light, and the engraving that catches it.
 
 function light(face, rx, ry) {
   if (!face) return;
@@ -249,6 +232,10 @@ function light(face, rx, ry) {
   const ly = 0.2 - Math.sin(b) * 1.35;
   face.style.setProperty('--lx', lx.toFixed(4));
   face.style.setProperty('--ly', ly.toFixed(4));
+  // the glass reflection moves π/2 times as far as the metal beneath it
+  face.style.setProperty('--gl', (0.34 + (Math.sin(a) - Math.sin(b) * 0.6) * 1.35 * (Math.PI / 2)).toFixed(4));
+  // how far the card is turned, 0–1 at 35°, for the brightness of the rim
+  face.style.setProperty('--turn', Math.min(1, Math.hypot(rx, ry) / MAX_TILT).toFixed(3));
   // direction from the card's centre towards the light, for the edge glint
   face.style.setProperty('--ea', `${((Math.atan2(lx - 0.5, -(ly - 0.5)) * 180) / Math.PI).toFixed(1)}deg`);
   // the light's position in the rosette's own box (69% across, 45% down,
@@ -259,15 +246,22 @@ function light(face, rx, ry) {
 }
 
 // ── Motion ────────────────────────────────────────────────────────────────
-// The card is a physical object on springs. It tilts towards the pointer or
-// with the phone, can be picked up and turned with a finger, flicked so it
-// spins over to its back, struck from below, and made to tremble. Every
-// motion carries its velocity into the next one.
+// The card is a physical object on springs. It never turns further than
+// 35°: past about two thirds of that it resists like a rubber band, so the
+// finger can lean on it without it ever flipping. It follows the pointer or
+// the phone, can be held and tilted, and when nothing touches it the light
+// drifts across it slowly, on periods of 4π and 6π seconds.
+
+export const MAX_TILT = 35;
+const PI = Math.PI;
+
+// soft limit: linear near rest, approaching ±35° asymptotically
+const band = (v) => MAX_TILT * Math.tanh(v / MAX_TILT);
 
 const tiltCards = new Set();
 let motionOn = false;
 let base = null;
-let gyro = { rx: 0, ry: 0 };
+let gyro = null;
 
 function onOrientation(e) {
   if (e.beta == null || e.gamma == null) return;
@@ -276,8 +270,7 @@ function onOrientation(e) {
   if (!base) base = { b: e.beta, g: e.gamma };
   base.b += (e.beta - base.b) * 0.012;
   base.g += (e.gamma - base.g) * 0.012;
-  const clamp = (v) => Math.max(-16, Math.min(16, v));
-  gyro = { rx: clamp(-(e.beta - base.b) * 0.7), ry: clamp((e.gamma - base.g) * 0.7) };
+  gyro = { rx: band(-(e.beta - base.b) * 0.9), ry: band((e.gamma - base.g) * 0.9) };
   for (const c of tiltCards) {
     if (!c.isConnected) tiltCards.delete(c);
     else c._gyro?.();
@@ -309,21 +302,19 @@ if (typeof DeviceOrientationEvent !== 'undefined'
   startMotion();
 }
 
-const norm = (deg) => ((((deg + 180) % 360) + 360) % 360) - 180;
-
 function attachMotion(card, els) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let landing = null;
   const draw = () => schedule(render);
-  const spring = (response, bounce, precision) => new Spring(0, { response, bounce, precision, onUpdate: draw });
+  const spring = ({ response, bounce }, precision) => new Spring(0, { response, bounce, precision, onUpdate: draw });
 
-  const rx = spring(0.5, 0.18, 0.01);
-  const ry = spring(0.55, 0.2, 0.01);
-  const x = spring(0.45, 0.25, 0.05);
-  const y = spring(0.5, 0.3, 0.05);
-  const z = spring(0.4, 0.2, 0.0005); // lift, as a change of scale
+  const rx = spring(MOTION.settle, 0.01);
+  const ry = spring(MOTION.settle, 0.01);
+  const x = spring(MOTION.settle, 0.05);
+  const y = spring(MOTION.settle, 0.05);
+  const z = spring(MOTION.slow, 0.0005); // lift, as a change of scale
   y.onUpdate = (v, s) => {
-    // a card struck upwards reports when it comes back down through rest
+    // a card lifted reports when it comes back down through rest
     if (landing && v >= 0 && s.velocity > 0) {
       const fn = landing;
       landing = null;
@@ -331,176 +322,158 @@ function attachMotion(card, els) {
     }
     draw();
   };
+  const all = [rx, ry, x, y];
+  const use = (m, ...springs) => springs.forEach((s) => s.config(m.response, m.bounce));
 
   let dragging = null;
   let hover = null;
-  let backTimer = 0;
-  let half = null;
-  let full = null;
+  let glance = null;
+  function peak() {
+    if (!glance) return;
+    const fn = glance.fn;
+    clearTimeout(glance.timer);
+    glance = null;
+    fn();
+  }
 
   function render() {
-    const R = ry.value;
-    card.style.transform = `translate3d(${x.value.toFixed(2)}px, ${y.value.toFixed(2)}px, 0) scale(${(1 + z.value).toFixed(4)}) rotateX(${rx.value.toFixed(2)}deg) rotateY(${R.toFixed(2)}deg)`;
+    const RX = band(rx.value);
+    const RY = band(ry.value);
+    card.style.transform = `translate3d(${x.value.toFixed(2)}px, ${y.value.toFixed(2)}px, 0) scale(${(1 + z.value).toFixed(4)}) rotateX(${RX.toFixed(2)}deg) rotateY(${RY.toFixed(2)}deg)`;
     card.style.setProperty('--lift', Math.max(0, z.value).toFixed(4));
-    const r = norm(R);
-    const frontShows = Math.abs(r) < 90;
-    card.classList.toggle('shows-back', !frontShows);
-    light(els.front, rx.value, r);
-    light(els.back, rx.value, r > 0 ? r - 180 : r + 180);
-    if (half && !frontShows) { const fn = half; half = null; fn(); }
-    if (full && !half && frontShows) { const fn = full; full = null; fn(); }
+    light(els.front, RX, RY);
+    if (glance && Math.abs(ry.value) >= Math.abs(glance.at)) peak();
   }
 
   // where the card wants to rest when nobody holds it
-  function home() {
-    if (dragging) return;
-    const tx = hover ? (0.5 - hover.y) * 14 : gyro.rx;
-    const ty = hover ? (hover.x - 0.5) * 18 : gyro.ry;
-    rx.to(tx);
-    const rest = Math.round(ry.target / 180) * 180;
-    ry.to(rest + ty);
+  let idleT0 = performance.now();
+  function idle() {
+    const t = (performance.now() - idleT0) / 1000;
+    return { rx: 4 * Math.sin((2 * PI * t) / (4 * PI)), ry: 7 * Math.sin((2 * PI * t) / (6 * PI) + PI / 3) };
   }
-  card._gyro = () => { if (!hover) home(); };
+  function home() {
+    if (dragging || glance) return;
+    let t;
+    if (hover) t = { rx: (0.5 - hover.y) * 2 * 14, ry: (hover.x - 0.5) * 2 * 18 };
+    else if (gyro) t = gyro;
+    else t = reduce.matches ? { rx: 0, ry: 0 } : idle();
+    rx.to(t.rx);
+    ry.to(t.ry);
+  }
+  card._gyro = () => { if (!hover && !dragging) home(); };
   tiltCards.add(card);
   card.classList.add('is-live');
 
+  // the slow drift, only while the card is on screen and left alone
+  let visible = true;
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(card);
+  }
+  const drift = setInterval(() => {
+    // cards in sheets and ceremonies come and go; stop with them
+    if (!card.isConnected && performance.now() - idleT0 > 2000) { clearInterval(drift); tiltCards.delete(card); return; }
+    if (visible && !dragging && !hover && !gyro && !reduce.matches && !document.hidden) home();
+  }, 160);
+
   card.addEventListener('pointermove', (e) => {
     if (reduce.matches) return;
-    const r = card.getBoundingClientRect();
     if (dragging && e.pointerId === dragging.id) {
       const dx = e.clientX - dragging.x0;
       const dy = e.clientY - dragging.y0;
-      if (!dragging.moved && Math.hypot(dx, dy) > 6) {
+      if (!dragging.moved && Math.hypot(dx, dy) > 4) {
         dragging.moved = true;
-        // a quick, tight follow while held
-        rx.config(0.2, 0.1); ry.config(0.2, 0.1); x.config(0.2, 0.1); y.config(0.2, 0.1);
-        z.to(0.04);
+        // held: the card tracks the finger closely
+        use(MOTION.quick, ...all);
+        z.to(0.03);
       }
       if (dragging.moved) {
-        const now = e.timeStamp;
-        const dt = Math.max(1, now - dragging.t) / 1000;
-        dragging.vx = 0.7 * dragging.vx + 0.3 * ((e.clientX - dragging.lx) / dt);
-        dragging.lx = e.clientX;
-        dragging.t = now;
-        ry.to(dragging.ry0 + dx * 0.55);
-        rx.to(Math.max(-28, Math.min(28, -dy * 0.3)));
-        // the card follows the finger a little, as if on a rubber band
-        x.to(dx * 0.14);
-        y.to(dy * 0.1);
+        const w = card.offsetWidth || 340;
+        // a drag across the card's full width leans it all the way to 35°
+        ry.to(dragging.ry0 + (dx / w) * 2.2 * MAX_TILT);
+        rx.to(dragging.rx0 - (dy / w) * 2.2 * MAX_TILT);
+        x.to(band(dx * 0.12));
+        y.to(band(dy * 0.08));
       }
       return;
     }
     if (e.pointerType === 'mouse') {
+      const r = card.getBoundingClientRect();
       hover = {
         x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
         y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
       };
+      use(MOTION.soft, rx, ry);
       home();
     }
   });
 
   card.addEventListener('pointerleave', () => {
     hover = null;
-    if (!dragging) home();
+    if (!dragging) { use(MOTION.settle, rx, ry); home(); }
   });
 
   card.addEventListener('pointerdown', (e) => {
     if (reduce.matches || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    clearTimeout(backTimer);
-    dragging = { id: e.pointerId, x0: e.clientX, y0: e.clientY, lx: e.clientX, t: e.timeStamp, vx: 0, ry0: ry.value, moved: false };
+    dragging = { id: e.pointerId, x0: e.clientX, y0: e.clientY, rx0: rx.value, ry0: ry.value, moved: false };
     try { card.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
-    z.config(0.3, 0.3).to(0.02);
+    z.config(MOTION.quick.response, 0).to(0.015);
   });
 
   const release = (e) => {
     if (!dragging || (e && e.pointerId !== dragging.id)) return;
     const d = dragging;
     dragging = null;
-    rx.config(0.5, 0.3); x.config(0.5, 0.35); y.config(0.5, 0.35);
-    // let go: the turn keeps its speed and comes to rest face up or face down
-    ry.config(0.75, 0.24);
-    const v = d.moved ? d.vx * 0.55 : 0;
-    const projected = ry.value + v * 0.22;
-    ry.to(Math.round(projected / 180) * 180, v || ry.velocity);
+    // let go: it swings back with the speed it was released at and settles
+    use(MOTION.settle, ...all);
     x.to(0);
     y.to(0);
-    z.config(0.4, 0.35).to(0);
+    z.config(MOTION.slow.response, 0).to(0);
     if (d.moved) card._dragged = performance.now();
+    idleT0 = performance.now();
     home();
-    restBack();
   };
   card.addEventListener('pointerup', release);
   card.addEventListener('pointercancel', release);
   card.addEventListener('lostpointercapture', release);
 
-  // a click that ended a drag is not a tap; a tap on the back turns it over
+  // a click that ended a drag is not a tap
   card.addEventListener('click', (e) => {
-    if (performance.now() - (card._dragged || 0) < 350) {
-      e.stopImmediatePropagation();
-      return;
-    }
-    if (Math.abs(norm(ry.target)) > 90) {
-      e.stopImmediatePropagation();
-      turnToFront(1);
-    }
+    if (performance.now() - (card._dragged || 0) < 350) e.stopImmediatePropagation();
   }, true);
 
-  function turnToFront(dir) {
-    clearTimeout(backTimer);
-    ry.config(0.7, 0.22);
-    ry.to(Math.round(ry.target / 180) * 180 + 180 * dir, ry.velocity + 500 * dir);
-  }
-
-  // a card left on its back turns itself face up again after a while
-  function restBack() {
-    clearTimeout(backTimer);
-    backTimer = setTimeout(() => {
-      if (!dragging && Math.abs(norm(ry.target)) > 90) turnToFront(1);
-    }, 9000);
-  }
-
   render();
+  home();
 
   return {
-    // strike the card: velocities in px/s, deg/s and scale/s
+    // set the card moving: velocities in px/s, deg/s and scale/s. It moves
+    // on slow, barely bouncing springs and settles by itself.
     impulse({ x: vx = 0, y: vy = 0, rx: vrx = 0, ry: vry = 0, lift = 0 } = {}, { onLand } = {}) {
       if (reduce.matches) { onLand?.(); return; }
       if (onLand) landing = onLand;
-      x.config(0.45, 0.25); y.config(0.5, 0.32); rx.config(0.5, 0.2); z.config(0.45, 0.25);
+      use(MOTION.settle, ...all);
+      z.config(MOTION.settle.response, MOTION.settle.bounce);
       x.kick(vx); y.kick(vy); rx.kick(vrx); ry.kick(vry); z.kick(lift);
     },
-    // turn all the way over, once or more, with callbacks as the back comes
-    // into view and as the front returns
-    flip({ turns = 1, velocity = 1300, onHalf, onFull } = {}) {
-      half = onHalf || null;
-      full = onFull || null;
-      if (reduce.matches) {
-        half?.(); full?.(); half = full = null;
-        return;
-      }
-      ry.config(0.95, 0.16);
-      ry.to(Math.round(ry.target / 360) * 360 + 360 * turns, velocity);
-    },
-    // shaken by random blows that grow until the card gives
-    tremble(ms) {
-      if (reduce.matches) return;
-      const t0 = performance.now();
-      x.config(0.12, 0.2); y.config(0.12, 0.2); rx.config(0.15, 0.2);
-      const step = () => {
-        const k = (performance.now() - t0) / ms;
-        if (k >= 1) {
-          x.config(0.45, 0.25); y.config(0.5, 0.3); rx.config(0.5, 0.18);
-          x.to(0); y.to(0); rx.to(0); z.to(0);
-          return;
-        }
-        const amp = k * k;
-        x.kick((Math.random() - 0.5) * 900 * amp);
-        y.kick((Math.random() - 0.5) * 600 * amp);
-        rx.kick((Math.random() - 0.5) * 220 * amp);
-        z.to(0.035 * k);
-        requestAnimationFrame(step);
+    // turn towards the light to show the card's face in full, then return;
+    // onPeak runs as it reaches the angle
+    glance({ angle = 30, lift = 0.04, onPeak } = {}) {
+      if (reduce.matches) { onPeak?.(); return; }
+      use(MOTION.slow, rx, ry);
+      z.config(MOTION.slow.response, 0).to(lift);
+      ry.to(angle);
+      rx.to(-angle / PI);
+      glance = {
+        at: angle * 0.9,
+        // in case the card is held and never gets there
+        timer: setTimeout(() => peak(), Math.round(Math.PI * 600)),
+        fn: () => {
+          onPeak?.();
+          use(MOTION.settle, rx, ry);
+          z.config(MOTION.settle.response, MOTION.settle.bounce).to(0);
+          idleT0 = performance.now();
+          home();
+        },
       };
-      requestAnimationFrame(step);
     },
   };
 }

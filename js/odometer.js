@@ -1,8 +1,8 @@
 // Rolling digits. Each digit is a drum 0–9 driven by a spring, so a streak
 // going from 29 to 30 visibly turns over like a mechanical counter: it
-// carries momentum, runs a touch past its mark and settles back.
+// carries momentum and settles on its mark with a trace of weight.
 
-import { Spring } from './spring.js';
+import { Spring, MOTION } from './spring.js';
 
 // the drum: 9 above the 0 and a 0 below the 9, so an overshoot shows the
 // neighbouring figure instead of empty space
@@ -51,8 +51,7 @@ export function setOdometer(el, value, minDigits = 1) {
     const digit = Number(text[i]);
     if (!strip._spring) {
       strip._spring = new Spring(digit, {
-        response: 0.62,
-        bounce: 0.24,
+        ...MOTION.soft,
         precision: 0.002,
         onUpdate: (v) => {
           strip.style.transform = `translateY(${-(v + 1) * STEP}%)`;

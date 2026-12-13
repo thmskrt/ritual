@@ -25,7 +25,10 @@
   <div class="app" id="app" hidden>
     <header class="top">
       <span class="wordmark">Ritual</span>
-      <time class="top-date" id="today-date"></time>
+      <button class="top-date" id="open-calendar" type="button" aria-haspopup="dialog">
+        <time id="today-date"></time>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3.14"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>
+      </button>
       <button class="icon-btn" id="open-settings" type="button" aria-label="Einstellungen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
       </button>
@@ -34,8 +37,7 @@
 
     <main class="layout">
       <section class="stage" aria-label="Statuskarte">
-        <p class="greeting" id="greeting"></p>
-        <p class="briefing" id="briefing"></p>
+        <h1 class="greeting" id="greeting"></h1>
 
         <div class="card-wrap">
           <div id="card"></div>
@@ -43,13 +45,20 @@
 
         <div class="note" id="note" aria-live="polite"></div>
 
-        <button class="status" id="open-status" type="button">
-          <span class="status-row">
-            <span class="status-now" id="status-now"></span>
-            <span class="status-track"><span class="status-fill" id="status-fill"></span></span>
-            <span class="status-next" id="status-next"></span>
+        <button class="status" id="open-status" type="button" aria-haspopup="dialog">
+          <span class="status-head">
+            <span class="label" id="status-kicker">Nächste Stufe</span>
+            <span class="status-more">Alle Stufen<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></span>
           </span>
-          <span class="status-text" id="status-text"></span>
+          <span class="status-main">
+            <span class="status-next" id="status-next"></span>
+            <span class="status-left"><b id="status-left"></b><span id="status-unit"></span></span>
+          </span>
+          <span class="status-bar" id="status-bar" aria-hidden="true"></span>
+          <span class="status-foot">
+            <span class="status-now"><i class="tone-dot"></i><span id="status-now"></span></span>
+            <span id="status-text"></span>
+          </span>
         </button>
 
         <p class="risk" id="risk" hidden></p>
@@ -116,6 +125,23 @@
       <p class="sheet-hint">Ein neues Ritual zählt ab heute. Ihre Karte verlangt ab sofort auch dieses Ritual für einen vollständigen Tag.</p>
       <button class="btn" type="submit" value="add">Hinzufügen</button>
     </form>
+  </dialog>
+
+  <dialog class="sheet" id="sheet-calendar" aria-labelledby="cal-title">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="cal-title">Bilanz</h2>
+        <button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="cal-stats" id="cal-stats"></div>
+      <div class="cal-nav">
+        <button class="icon-btn" id="cal-prev" type="button" aria-label="Vorheriger Monat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+        <span class="cal-month" id="cal-month" aria-live="polite"></span>
+        <button class="icon-btn" id="cal-next" type="button" aria-label="Nächster Monat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="cal-grid" id="cal-grid" role="grid"></div>
+      <p class="cal-legend"><span><i class="full"></i>Vollzählig</span><span><i class="part"></i>Teilweise</span><span><i class="none"></i>Ausgelassen</span></p>
+    </div>
   </dialog>
 
   <dialog class="sheet" id="sheet-habit" aria-labelledby="habit-title">

@@ -154,3 +154,16 @@ export function springEasing(response, bounce, points = 48) {
   samples.push(1);
   return { easing: `linear(${samples.map((s) => +s.toFixed(4)).join(', ')})`, duration: end };
 }
+
+// ── Motion presets ────────────────────────────────────────────────────────
+// Every value that sets how the interface moves is a fraction of π, so the
+// whole system shares one rhythm: π/6 s under the finger, π/4 s for most
+// things, π/3 s for arrivals. Bounce is either none or 1/π² (about a tenth),
+// which reads as weight rather than play.
+export const MOTION = {
+  quick: { response: Math.PI / 6, bounce: 0 },
+  smooth: { response: Math.PI / 4, bounce: 0 },
+  soft: { response: Math.PI / 4, bounce: 1 / Math.PI ** 2 },
+  slow: { response: Math.PI / 3, bounce: 0 },
+  settle: { response: Math.PI / 3, bounce: 1 / Math.PI ** 2 },
+};
