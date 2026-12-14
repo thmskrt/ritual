@@ -103,6 +103,10 @@ sw.js               Offline-Cache
 
 ## Gestaltung
 
+**App-Icon** (`icons/icon.svg`, daraus die PNGs): ein „R“ aus einer einzigen Linie in
+Chrom, den Stamm hinauf, um den Bogen und das Bein hinab, wo sie in einem Lichtpunkt
+endet, wie der Kopf des Rings um ein Siegel. Schwarz, monochrom, ein Horizont im Metall.
+
 Bewusst vermieden wurden die typischen Merkmale generierter Oberflächen: Inter, Roboto,
 Space Grotesk und Fraunces; violette Verläufe und Verlaufstext; Glassmorphism und
 Leuchteffekte; Emoji als Icons; Raster aus gleichförmigen Kärtchen; zentrierte
