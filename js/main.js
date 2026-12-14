@@ -152,7 +152,14 @@ function render() {
   root.style.setProperty('--tint', tier.base[0]);
 
   $('#week').setAttribute('aria-label', `${formatLong(today)}. Diese Woche, Bilanz öffnen`);
-  $('#greeting').textContent = greeting();
+  // the greeting fades in whenever it changes (on arrival, and when the time
+  // of day turns)
+  const g = $('#greeting');
+  const text = greeting();
+  if (g.textContent !== text) {
+    g.textContent = text;
+    replay(g, 'is-in', 2600);
+  }
 
   mainCard.update({
     tier: snap.card.tier,
@@ -493,6 +500,7 @@ function change(id, key, mutate) {
     // face to the light and settles back
     setTimeout(() => {
       mainCard.impulse({ y: -120, rx: 36, lift: 0.07 });
+      pulseScreen(TIERS[after.card.tier].ink);
       feedback.dayComplete();
       if (after.card.atRisk) announce('Heute vollzählig', 'Gestern offen', 'Heute vollzählig. Gestern fehlt noch.');
       else announce('Vollzählig', `Tag ${after.card.count}`, `Vollzählig. Tag ${after.card.count}.`);
@@ -645,6 +653,22 @@ function floatUp(li, seal, text, combo) {
     ],
     { duration: duration * 1000 * 1.6, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' },
   ).onfinish = () => { if (f.getAnimations().length <= 1) f.remove(); };
+}
+
+// Every ritual of the day kept: light swells in from the edges of the screen
+// once and ebbs away.
+function pulseScreen(ink) {
+  if (reduceMotion.matches) return;
+  const el = document.createElement('div');
+  el.className = 'screen-pulse';
+  el.setAttribute('aria-hidden', 'true');
+  el.style.setProperty('--glow', ink);
+  document.body.appendChild(el);
+  const { easing, duration } = springEasing(MOTION.slow.response, 0);
+  el.animate(
+    [{ opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, offset: 0.28 }, { opacity: 0, scale: 1 }],
+    { duration: duration * 1000 * 1.5, easing },
+  ).onfinish = () => el.remove();
 }
 
 // Good news goes where the eye is. With the card in view the card itself

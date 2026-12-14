@@ -130,11 +130,16 @@ Prägung, Mechanik und weißes Licht.
   Stufe, die Punktlinie zieht sich zu einer durchgehenden Linie und die Serie rollt
   weiter. Jedes weitere Ritual des Tages klingt einen Ton höher.
 - **Der Tag ist vollzählig:** Die Karte hebt sich ein Stück, neigt sich dem Licht zu
-  und legt sich zurück. Ist sie gerade nicht zu sehen, meldet die Leiste oben den Tag.
+  und legt sich zurück, und vom Rand des Bildschirms schwillt einmal Licht in der Farbe
+  der Karte herein und ebbt ab. Ist sie gerade nicht zu sehen, meldet die Leiste oben den Tag.
 - **Stufenleiste:** Unter der Karte, in einer Zeile: die nächste Stufe in ihrer Farbe,
   die verbleibenden Tage und eine schmale Leiste aus Tagen (auf langen Strecken aus
   Wochen), die von der Farbe der eigenen Karte in die der nächsten übergeht. Ihr erstes,
   längeres Segment ist die Stufe, die man schon hält, und leuchtet von Anfang an.
+- **Zwei Sektionen:** Karte mit Rang und das Heute mit den Ritualen liegen je auf einer
+  etwas helleren Fläche auf dem schwarzen Grund. „Ritual hinzufügen“ steht in der
+  Schrift des Logos, mit einem runden weißen Plus in der Spalte der Siegel; „Alle Stufen“
+  ist ein schmaler rechteckiger Rahmen. Die Begrüßung blendet weich ein.
 - **Erledigt:** Ein erledigtes Ritual behält ein weiches Licht vom Siegel her, Name und
   Symbol leuchten leicht, das Siegel selbst glüht in der Farbe der Stufe.
 - **Rituale:** Jedes Ritual liegt auf einem Band in der Farbe der Karte seiner eigenen
