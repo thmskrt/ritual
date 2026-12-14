@@ -1,5 +1,6 @@
-// Sounds are synthesised, not sampled: a small metal bell built from
-// inharmonic partials, the way a lighter lid or a reception bell rings.
+// Sounds are synthesised, not sampled: soft blobs, a pure tone that swells up
+// to its pitch like a bubble rising and is gone a breath later. No noise, no
+// metal, nothing sharp.
 
 let ctx = null;
 let master = null;
@@ -18,8 +19,8 @@ function audio() {
   if (!ctx) {
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = 0.17;
-    // everything passes a gentle low-pass: warmth instead of glitter
+    master.gain.value = 0.3;
+    // everything passes a gentle low-pass, so even the top of a blob is round
     const warm = ctx.createBiquadFilter();
     warm.type = 'lowpass';
     warm.frequency.value = 2600;
@@ -34,58 +35,6 @@ function audio() {
   return ctx;
 }
 
-// soft partials: the bell is struck with felt, not metal
-const BELL = [
-  [1, 1],
-  [2.0, 0.3],
-  [2.76, 0.16],
-  [5.4, 0.04],
-  [8.93, 0.012],
-];
-
-function bell(freq, when, { decay = 1.2, gain = 0.5 } = {}) {
-  const c = ctx;
-  const out = c.createGain();
-  out.gain.setValueAtTime(0, when);
-  out.gain.linearRampToValueAtTime(gain * 0.8, when + 0.014);
-  out.gain.exponentialRampToValueAtTime(0.0001, when + decay * 1.15);
-  out.connect(master);
-  for (const [ratio, g] of BELL) {
-    const o = c.createOscillator();
-    const pg = c.createGain();
-    o.type = 'sine';
-    o.frequency.value = freq * ratio;
-    // higher partials die faster, as they do in metal
-    pg.gain.setValueAtTime(g, when);
-    pg.gain.exponentialRampToValueAtTime(0.0001, when + decay / (1 + ratio * 0.35));
-    o.connect(pg).connect(out);
-    o.start(when);
-    o.stop(when + decay * 1.15 + 0.05);
-  }
-}
-
-function click(when, { freq = 3800, q = 1.2, gain = 0.35, len = 0.018 } = {}) {
-  const c = ctx;
-  // ticks are muted: lower, broader and quieter than written
-  freq = Math.min(freq, 3200) * 0.6;
-  q = Math.min(q, 1.2) * 0.7;
-  gain *= 0.4;
-  len *= 1.3;
-  const buf = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
-  const src = c.createBufferSource();
-  src.buffer = buf;
-  const f = c.createBiquadFilter();
-  f.type = 'bandpass';
-  f.frequency.value = freq;
-  f.Q.value = q;
-  const g = c.createGain();
-  g.gain.value = gain;
-  src.connect(f).connect(g).connect(master);
-  src.start(when);
-}
-
 function pad(freqs, when, dur, gain = 0.08) {
   const c = ctx;
   const out = c.createGain();
@@ -98,7 +47,7 @@ function pad(freqs, when, dur, gain = 0.08) {
   out.connect(lp).connect(master);
   for (const fq of freqs) {
     const o = c.createOscillator();
-    o.type = 'triangle';
+    o.type = 'sine';
     o.frequency.value = fq;
     o.connect(out);
     o.start(when);
@@ -144,120 +93,103 @@ function vibrate(pattern) {
   });
 }
 
-// A low, short body blow: the stamp landing on paper.
-function thump(when, { from = 170, to = 46, gain = 0.9, len = 0.16 } = {}) {
+// A blob: a sine that slides up into its note (or down out of it) with a
+// rounded attack and a short, soft tail, and a whisper of its octave.
+function blob(freq, when, { gain = 0.5, len = 0.14, down = false } = {}) {
   const c = ctx;
   const o = c.createOscillator();
+  const o2 = c.createOscillator();
   const g = c.createGain();
+  const g2 = c.createGain();
   o.type = 'sine';
+  o2.type = 'sine';
+  const from = down ? freq * 1.35 : freq * 0.58;
+  const to = down ? freq * 0.7 : freq;
   o.frequency.setValueAtTime(from, when);
-  o.frequency.exponentialRampToValueAtTime(to, when + len);
-  g.gain.setValueAtTime(0, when);
-  g.gain.linearRampToValueAtTime(gain * 0.6, when + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, when + len * 1.1);
-  o.connect(g).connect(master);
-  o.start(when);
-  o.stop(when + len + 0.05);
-}
-
-// Filtered noise that rises in pitch and volume: tension before the reveal.
-function riser(when, dur, gain = 0.09) {
-  const c = ctx;
-  const buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  const src = c.createBufferSource();
-  src.buffer = buf;
-  const f = c.createBiquadFilter();
-  f.type = 'bandpass';
-  f.Q.value = 2.2;
-  f.frequency.setValueAtTime(260, when);
-  f.frequency.exponentialRampToValueAtTime(2400, when + dur);
-  const g = c.createGain();
+  o.frequency.exponentialRampToValueAtTime(to, when + len * 0.38);
+  o2.frequency.setValueAtTime(from * 2, when);
+  o2.frequency.exponentialRampToValueAtTime(to * 2, when + len * 0.38);
   g.gain.setValueAtTime(0.0001, when);
-  g.gain.exponentialRampToValueAtTime(gain, when + dur * 0.96);
-  g.gain.linearRampToValueAtTime(0, when + dur);
-  src.connect(f).connect(g).connect(master);
-  src.start(when);
+  g.gain.exponentialRampToValueAtTime(gain, when + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + len);
+  g2.gain.value = 0.06;
+  o.connect(g);
+  o2.connect(g2).connect(g);
+  g.connect(master);
+  o.start(when);
+  o2.start(when);
+  o.stop(when + len + 0.03);
+  o2.stop(when + len + 0.03);
 }
 
-// Each ritual of the day rings one step higher, so a full day climbs a scale.
-// an octave lower than a reception bell, so it rings rather than pings
-const LADDER = [659.3, 740, 830.6, 880, 987.8, 1108.7, 1244.5, 1318.5];
+// Each ritual of the day pops one step higher, up a pentatonic scale, so a
+// full day climbs it and any order of notes sounds right.
+const LADDER = [523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7, 1318.5];
+const PENTA = (i) => LADDER[Math.max(0, Math.min(LADDER.length - 1, i))];
 
 export const feedback = {
-  // finger lands on a seal: a crisp tick before anything happens
+  // finger lands on a seal: only a touch, no sound
   press() {
     vibrate(4);
   },
   check(n = 1, total = 1) {
-    vibrate(Math.min(8 + n * 4, 28));
+    vibrate(Math.min(8 + n * 3, 22));
     if (!audio()) return;
+    const step = total > 1 ? Math.round(((n - 1) / (total - 1)) * (LADDER.length - 3)) : 0;
     const t = ctx.currentTime + 0.01;
-    thump(t, { gain: 0.55 + Math.min(n, 6) * 0.05 });
-    click(t, { freq: 3200, gain: 0.3 });
-    const step = total > 1 ? Math.round(((n - 1) / (total - 1)) * (LADDER.length - 2)) : 0;
-    bell(LADDER[Math.min(step, LADDER.length - 1)], t + 0.012, { decay: 0.6, gain: 0.32 });
+    blob(PENTA(step), t, { gain: 0.5, len: 0.16 });
+    blob(PENTA(step + 2), t + 0.07, { gain: 0.22, len: 0.12 });
   },
   uncheck() {
     vibrate(5);
     if (!audio()) return;
-    click(ctx.currentTime + 0.01, { freq: 900, q: 0.8, gain: 0.25, len: 0.03 });
+    blob(440, ctx.currentTime + 0.01, { gain: 0.26, len: 0.12, down: true });
   },
   dayComplete() {
-    vibrate([16, 45, 16, 45, 34]);
+    vibrate([14, 50, 14, 50, 26]);
     if (!audio()) return;
     const t = ctx.currentTime + 0.03;
-    thump(t, { from: 120, to: 36, gain: 1, len: 0.32 });
-    pad([82.4, 123.5, 164.8], t, 2.6, 0.07);
-    [659.3, 830.6, 987.8, 1318.5].forEach((f, i) => bell(f, t + 0.02 + i * 0.075, { decay: 2.4 - i * 0.2, gain: 0.3 }));
+    [0, 2, 3, 5, 7].forEach((i, k) => blob(PENTA(i), t + k * 0.085, { gain: 0.42 - k * 0.03, len: 0.2 }));
+    pad([130.8, 196, 261.6], t, 1.8, 0.035);
   },
   rescue() {
-    vibrate([10, 40, 10, 40, 22]);
+    vibrate([10, 40, 10, 40, 20]);
     if (!audio()) return;
     const t = ctx.currentTime + 0.02;
-    thump(t, { gain: 0.7 });
-    bell(784, t, { decay: 1.2, gain: 0.28 });
-    bell(1046.5, t + 0.1, { decay: 1.6, gain: 0.28 });
+    blob(PENTA(1), t, { gain: 0.4, len: 0.16 });
+    blob(PENTA(4), t + 0.1, { gain: 0.38, len: 0.2 });
   },
-  // the build-up before an upgrade: rising hiss, ticks that come faster
+  // the build-up before an upgrade: bubbles that rise and come faster
   tension(ms) {
     const ticks = [0, 0.3, 0.52, 0.68, 0.79, 0.87, 0.93, 0.97];
-    ticks.forEach((f) => setTimeout(() => vibrate(6), f * ms));
+    ticks.forEach((f) => setTimeout(() => vibrate(5), f * ms));
     if (!audio()) return;
     const t = ctx.currentTime + 0.01;
-    riser(t, ms / 1000);
-    ticks.forEach((f, i) => click(t + (f * ms) / 1000, { freq: 1800 + i * 380, q: 3, gain: 0.12 + i * 0.02, len: 0.012 }));
+    ticks.forEach((f, i) => blob(PENTA(i) / 2, t + (f * ms) / 1000, { gain: 0.14 + i * 0.025, len: 0.1 }));
   },
   upgrade() {
-    vibrate([30, 60, 18, 60, 40]);
+    vibrate([24, 60, 16, 60, 34]);
     if (!audio()) return;
     const t = ctx.currentTime + 0.01;
-    thump(t, { from: 140, to: 30, gain: 1, len: 0.5 });
-    click(t, { freq: 1400, q: 0.6, gain: 0.5, len: 0.08 });
-    pad([82.4, 123.5, 164.8], t, 3.6, 0.1);
-    [659.3, 830.6, 987.8, 1318.5, 1975.5].forEach((f, i) => bell(f, t + 0.08 + i * 0.09, { decay: 2.8, gain: 0.3 }));
+    [0, 2, 4, 5, 7].forEach((i, k) => blob(PENTA(i), t + 0.04 + k * 0.1, { gain: 0.44, len: 0.24 }));
+    blob(PENTA(7) * 2, t + 0.6, { gain: 0.2, len: 0.3 });
+    pad([130.8, 196, 261.6, 329.6], t, 2.8, 0.05);
   },
-  // a single tier diamond being set
+  // a single tier being set
   stamp() {
-    vibrate(10);
+    vibrate(8);
     if (!audio()) return;
-    const t = ctx.currentTime + 0.01;
-    thump(t, { from: 220, to: 80, gain: 0.35, len: 0.08 });
-    click(t, { freq: 4200, gain: 0.18, len: 0.01 });
+    blob(392, ctx.currentTime + 0.01, { gain: 0.3, len: 0.12 });
   },
-  // a step towards an amount: a soft drop on the same scale as the checks,
-  // an octave lower, climbing as the level rises
+  // a step towards an amount: a small blob that rises with the level
   fill(p = 0, combo = 1) {
-    vibrate(6 + Math.round(p * 8));
+    vibrate(5 + Math.round(p * 7));
     if (!audio()) return;
-    const t = ctx.currentTime + 0.01;
-    thump(t, { from: 210, to: 90, gain: 0.26 + Math.min(combo, 4) * 0.03, len: 0.07 });
-    const i = Math.round(p * (LADDER.length - 2));
-    bell(LADDER[i] / 2, t + 0.006, { decay: 0.45, gain: 0.2 });
+    const i = Math.round(p * (LADDER.length - 1));
+    blob(PENTA(i), ctx.currentTime + 0.01, { gain: 0.3 + Math.min(combo, 4) * 0.03, len: 0.12 });
   },
   soft() {
     if (!audio()) return;
-    click(ctx.currentTime + 0.01, { freq: 2400, q: 2, gain: 0.12, len: 0.012 });
+    blob(784, ctx.currentTime + 0.01, { gain: 0.12, len: 0.08 });
   },
 };
