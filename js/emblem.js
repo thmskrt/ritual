@@ -1,116 +1,70 @@
-// ── Rank emblems ──────────────────────────────────────────────────────────
-// Every tier has a badge, the way ranks look in a game: a cut gem in the
-// tier's colour, set in metal that grows with the rank. Graphit is the bare
-// stone; Saphir gets a setting, Turmalin wings, Platin a second frame and
-// broader wings, Rubin a ribbon, Smaragd a crown of spikes, and Onyx, black
-// in gold, the full crown. Drawn once per tier and cached as an image.
+// ── Rank marks ────────────────────────────────────────────────────────────
+// A rank is shown the way a charge card shows it: as the card itself, in
+// miniature. Each tier is a small card in its own lacquer, with its chip
+// metal, an engraved medallion that gains a ring per rank, and from Platin
+// a fine frame (doubled from Smaragd). Colours are lighter than the big
+// card's lacquer so the tiers stay apart at the size of a word.
 
-const PI = Math.PI;
+import { TIERS } from './tiers.js';
 
-// the stone's colour and the metal it is set in
 const LOOK = [
-  { gem: '#8d9199', metal: ['#d9dce1', '#6f737a'] },
-  { gem: '#3d6fd6', metal: ['#eef1f6', '#8a919c'] },
-  { gem: '#1fa39a', metal: ['#eef1f6', '#8a919c'] },
-  { gem: '#d8d4cc', metal: ['#f5f2ec', '#9a958b'] },
-  { gem: '#d23a55', metal: ['#f7dccf', '#a56b56'] },
-  { gem: '#1fae6a', metal: ['#f6e2b0', '#a0782f'] },
-  { gem: '#26221c', metal: ['#f8e3a6', '#a4762a'] },
+  { body: ['#5d6066', '#26272a'], ink: '#cfd2d8', chip: ['#9a9da3', '#4b4e53'] },
+  { body: ['#3d62ad', '#142144'], ink: '#d3ddf2', chip: ['#eef1f6', '#8a919c'] },
+  { body: ['#25837c', '#0a2e2f'], ink: '#d0ebe7', chip: ['#eef1f6', '#8a919c'] },
+  { body: ['#e7e3db', '#9a958b'], ink: '#4d4942', chip: ['#cfccc6', '#76726b'] },
+  { body: ['#a82a43', '#3b0b16'], ink: '#f3d6c8', chip: ['#f7d8c8', '#ad785f'] },
+  { body: ['#1f7d50', '#082f1d'], ink: '#ecdaa8', chip: ['#f6e2b0', '#a0782f'] },
+  { body: ['#2b2721', '#050504'], ink: '#e3b860', chip: ['#f6e2b0', '#a0782f'] },
 ];
 
-function hex(h) {
-  const n = parseInt(h.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-// mix towards white (t > 0) or black (t < 0)
-function shade(h, t) {
-  const to = t > 0 ? 255 : 0;
-  const k = Math.abs(t);
-  return `rgb(${hex(h).map((c) => Math.round(c + (to - c) * k)).join(',')})`;
-}
+const W = 64;
+const H = 40;
 
-// a hexagon of radius r, pointing up
-const hexPoints = (r) => Array.from({ length: 6 }, (_, i) => {
-  const a = -PI / 2 + (i * PI) / 3;
-  return [r * Math.cos(a), r * Math.sin(a)];
-});
-const pts = (list) => list.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
-
-function gem(color) {
-  const outer = hexPoints(24);
-  const inner = hexPoints(11.5);
-  // facets catch the light from the top left: bright there, dark opposite
-  const light = [0.42, 0.18, -0.25, -0.45, -0.2, 0.28];
+function markup(tier) {
+  const { body, ink, chip } = LOOK[tier];
+  const { rings, frame } = TIERS[tier];
+  const card = `x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="4.4"`;
   let s = '';
-  for (let i = 0; i < 6; i++) {
-    const j = (i + 1) % 6;
-    s += `<polygon points="${pts([outer[i], outer[j], inner[j], inner[i]])}" fill="${shade(color, light[i])}"/>`;
+  // the lacquer, and a soft light across its upper left
+  s += `<rect ${card} fill="url(#b)"/><rect ${card} fill="url(#l)"/>`;
+  // engraved frame lines
+  for (let f = 0; f < frame; f++) {
+    const i = 3 + f * 1.9;
+    s += `<rect x="${i}" y="${i}" width="${W - 2 * i}" height="${H - 2 * i}" rx="${2.6 - f * 0.6}" fill="none" stroke="${ink}" stroke-opacity=".6" stroke-width=".55"/>`;
   }
-  s += `<polygon points="${pts(inner)}" fill="${shade(color, 0.1)}"/>`;
-  // the table's glint
-  s += `<polygon points="${pts([inner[5], inner[0], [0, -3]])}" fill="#fff" fill-opacity=".55"/>`;
-  s += `<polygon points="${pts(outer)}" fill="none" stroke="${shade(color, -0.6)}" stroke-width="1.4" stroke-linejoin="round"/>`;
-  return s;
-}
-
-// one side's wing blades, drawn on the right and mirrored
-const BLADES = [
-  'M30 -16 L50 -27 L44 -10 L31 -5 Z',
-  'M31 -1 L50 -4 L42 8 L30 9 Z',
-  'M28 13 L45 19 L35 26 L24 21 Z',
-];
-
-function emblemMarkup(tier) {
-  const { gem: color, metal } = LOOK[tier];
-  const [hi, lo] = metal;
-  const M = 'url(#m)';
-  const edge = shade(lo, -0.45);
-  let back = '';
-  let front = '';
-
-  const blades = tier >= 4 ? 3 : tier >= 3 ? 2 : tier >= 2 ? 1 : 0;
-  if (blades) {
-    const wing = BLADES.slice(0, blades).map((d) => `<path d="${d}"/>`).join('');
-    back += `<g fill="${M}" stroke="${edge}" stroke-width="1.1" stroke-linejoin="round">${wing}<g transform="scale(-1 1)">${wing}</g></g>`;
+  // the chip
+  s += `<rect x="8.5" y="14" width="11" height="8.6" rx="1.7" fill="url(#c)"/>`;
+  s += `<path d="M8.5 18.3h11M14 14v3M14 19.6v3" stroke="#000" stroke-opacity=".28" stroke-width=".55"/>`;
+  // the medallion: a ring per rank round a struck centre
+  const cx = 47;
+  const cy = 20;
+  s += `<circle cx="${cx}" cy="${cy}" r="3" fill="${ink}" fill-opacity=".9"/>`;
+  for (let r = 0; r <= Math.min(rings, 4); r++) {
+    s += `<circle cx="${cx}" cy="${cy}" r="${5.2 + r * 2.1}" fill="none" stroke="${ink}" stroke-opacity="${(0.75 - r * 0.1).toFixed(2)}" stroke-width=".6"/>`;
   }
-  if (tier >= 4) {
-    // a ribbon under the setting
-    back += `<path d="M-15 30 L0 40 L15 30 L15 37 L0 47 L-15 37 Z" fill="${M}" stroke="${edge}" stroke-width="1.1" stroke-linejoin="round"/>`;
-  }
-  if (tier === 5) {
-    back += `<g fill="${M}" stroke="${edge}" stroke-width="1.1" stroke-linejoin="round">
-      <path d="M-14 -28 L-9 -43 L-4 -31 Z"/><path d="M-4.5 -31 L0 -47 L4.5 -31 Z"/><path d="M4 -31 L9 -43 L14 -28 Z"/></g>`;
-  }
-  if (tier >= 6) {
-    back += `<g fill="${M}" stroke="${edge}" stroke-width="1.1" stroke-linejoin="round">
-      <path d="M-20 -30 L-22 -46 L-12 -38 L-6 -49 L0 -40 L6 -49 L12 -38 L22 -46 L20 -30 Z"/></g>
-      <g fill="${hi}"><circle cx="-22" cy="-47" r="2.4"/><circle cx="-6" cy="-50" r="2.4"/><circle cx="6" cy="-50" r="2.4"/><circle cx="22" cy="-47" r="2.4"/><circle cx="0" cy="-42" r="2"/></g>`;
-  }
-  if (tier >= 1) {
-    // the setting: a hexagon of metal round the stone, doubled from Platin
-    back += `<polygon points="${pts(hexPoints(31))}" fill="${M}" stroke="${edge}" stroke-width="1.2" stroke-linejoin="round"/>`;
-    if (tier >= 3) back += `<polygon points="${pts(hexPoints(27.5))}" fill="none" stroke="${edge}" stroke-opacity=".7" stroke-width=".9"/>`;
-  }
-  if (tier >= 6) {
-    front += `<path d="M37 -33 L39 -27 L45 -25 L39 -23 L37 -17 L35 -23 L29 -25 L35 -27 Z" fill="#fff" fill-opacity=".9"/>`;
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -54 104 104">
-    <defs><linearGradient id="m" x1="0" y1="0" x2=".8" y2="1">
-      <stop offset="0" stop-color="${hi}"/><stop offset=".55" stop-color="${shade(lo, 0.25)}"/><stop offset="1" stop-color="${lo}"/>
-    </linearGradient></defs>
-    ${back}${gem(color)}${front}</svg>`;
+  // a line of engraving where the name would be
+  s += `<rect x="8.5" y="30" width="15" height="1.6" rx=".8" fill="${ink}" fill-opacity=".55"/>`;
+  // the edge, so even the dark cards stand off a black page
+  const gold = tier === TIERS.length - 1;
+  s += `<rect ${card} fill="none" stroke="${gold ? ink : '#fff'}" stroke-opacity="${gold ? 0.85 : 0.22}" stroke-width=".8"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">
+    <defs>
+      <linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${body[0]}"/><stop offset="1" stop-color="${body[1]}"/></linearGradient>
+      <linearGradient id="l" x1="0" y1="0" x2=".7" y2=".9"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${chip[0]}"/><stop offset="1" stop-color="${chip[1]}"/></linearGradient>
+    </defs>${s}</svg>`;
 }
 
 const cache = new Map();
 export function emblemURL(tier) {
   if (!cache.has(tier)) {
-    const svg = emblemMarkup(tier).replace(/\n\s*/g, '');
+    const svg = markup(tier).replace(/\n\s*/g, '');
     cache.set(tier, `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`);
   }
   return cache.get(tier);
 }
 
-// a badge element, sized by CSS (.emblem)
+// a rank mark element, sized by CSS (.emblem)
 export function emblemHTML(tier, cls = '') {
   return `<i class="emblem ${cls}" aria-hidden="true" style="background-image:${emblemURL(tier).replace(/"/g, '&quot;')}"></i>`;
 }

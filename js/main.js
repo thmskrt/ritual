@@ -488,8 +488,6 @@ function ceremony(c) {
     const kicker = $('#cer-kicker');
     const object = $('#cer-object');
     const title = $('#cer-title');
-    const emblem = $('#cer-emblem');
-    emblem.innerHTML = emblemHTML(c.to);
     const sub = $('#cer-sub');
     const line = $('#cer-line');
     const ok = $('#cer-ok');
