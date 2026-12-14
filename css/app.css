@@ -1075,9 +1075,9 @@ ol { padding: 0; list-style: none; }
   background: transparent;
   transition: border-color var(--d-quick) var(--ease-quick), box-shadow var(--d-smooth) var(--ease-smooth), --q var(--d-smooth) var(--ease-smooth);
 }
-.seal > svg, .seal > .seal-step { grid-area: 1 / 1; }
+.seal > .chk, .seal > .seal-step { grid-area: 1 / 1; }
 .seal:hover { border-color: var(--hink); }
-.seal svg {
+.seal .chk {
   width: 20px;
   height: 20px;
   fill: none;
@@ -1112,7 +1112,7 @@ ol { padding: 0; list-style: none; }
   box-shadow: 0 0 calc(pi * 6px) color-mix(in oklab, var(--hink), transparent 58%);
 }
 .seal[aria-pressed='true']::before { clip-path: circle(72% at 50% 50%); }
-.seal[aria-pressed='true'] svg { stroke-dashoffset: 0; }
+.seal[aria-pressed='true'] .chk { stroke-dashoffset: 0; }
 
 /* rituals with an amount: the seal adds a step, shows it, and fills as a ring */
 @property --q {
@@ -1120,41 +1120,85 @@ ol { padding: 0; list-style: none; }
   inherits: true;
   initial-value: 0;
 }
-.seal-step { display: none; }
+.seal-step, .seal-ring { display: none; }
+.ritual.is-amount .seal { border-color: transparent; }
 .ritual.is-amount .seal-step {
-  display: block;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
   font-family: var(--display);
-  font-size: 12px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: opacity var(--d-quick) var(--ease-quick), scale var(--d-quick) var(--ease-quick);
+}
+.seal-step b { font-size: 13px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+.seal-step small { font-size: 8.5px; font-weight: 700; letter-spacing: 0.02em; color: var(--text-2); }
+.seal-step small:empty { display: none; }
+.ritual.is-amount .seal[aria-pressed='true'] .seal-step { opacity: 0; scale: 0.6; }
+
+/* the level: a faint track, the part reached drawn in light, its end rounded */
+.ritual.is-amount .seal-ring {
+  display: block;
+  position: absolute;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  rotate: -90deg;
+  overflow: visible;
+  pointer-events: none;
+}
+.seal-ring circle { fill: none; stroke-width: 2.6; }
+.seal-ring .track { stroke: rgba(255, 255, 255, 0.11); }
+.seal-ring .fill {
+  stroke: color-mix(in oklab, var(--hink), white 38%);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 calc(pi * 1px) color-mix(in srgb, var(--hink) 80%, transparent));
+}
+
+/* a ring of light that leaves the seal on every step */
+.seal-wave {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in oklab, var(--hink), white 45%);
+  box-shadow: 0 0 calc(pi * 3px) color-mix(in srgb, var(--hink) 50%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* the amount just added, rising from the seal */
+.float-add {
+  position: fixed;
+  z-index: 60;
+  font-family: var(--display);
+  font-size: 15px;
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
-  transition: opacity var(--d-quick) var(--ease-quick);
-}
-.ritual.is-amount .seal[aria-pressed='true'] .seal-step { opacity: 0; }
-.ritual.is-amount .seal::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: 50%;
-  background: conic-gradient(var(--hink) calc(var(--q) * 1turn), transparent 0);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 0 calc(pi * 3px) color-mix(in srgb, var(--hink) 85%, transparent);
+  opacity: 0;
   pointer-events: none;
 }
 
 .ritual-icon {
   flex: none;
-  align-self: center;
-  width: 20px;
-  height: 20px;
-  margin-right: -2px;
+  /* sits on the name's baseline, then drops so its middle meets the capitals */
+  align-self: baseline;
+  width: 24px;
+  height: 24px;
+  margin-right: -1px;
+  translate: 0 6.7px;
   color: var(--text);
-  opacity: 0.88;
 }
-.ritual-icon .ico { display: block; width: 100%; height: 100%; }
+.ritual-icon .ico { display: block; width: 100%; height: 100%; stroke-width: 2.1; }
 
 .ritual-amount {
+  display: inline-flex;
+  align-items: baseline;
   font-family: var(--display);
   font-size: 13px;
   font-weight: 600;
@@ -1162,7 +1206,7 @@ ol { padding: 0; list-style: none; }
   color: var(--text-2);
   white-space: nowrap;
 }
-.ritual-amount b { font-size: 15px; font-weight: 800; color: var(--text); }
+.ritual-amount b { display: inline-block; margin-right: 3px; font-size: 26px; font-weight: 800; letter-spacing: -0.035em; line-height: 1; color: var(--text); transform-origin: 0 80%; }
 .ritual-amount.punch b { animation: punch var(--d-smooth) var(--ease-smooth); }
 
 /* catching up on yesterday: a filled pill, copper while a streak hangs on it */

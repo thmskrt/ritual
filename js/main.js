@@ -232,7 +232,9 @@ function renderRisk(snap) {
   }
 }
 
-const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9.4"/></svg>';
+const CHECK_SVG = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9.4"/></svg>';
+// the ring of an amount: a faint track and the part already reached
+const RING_SVG = '<svg class="seal-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="22.4"/><circle class="fill" cx="24" cy="24" r="22.4" pathLength="1"/></svg>';
 
 function createRow(h) {
   const li = document.createElement('li');
@@ -245,7 +247,7 @@ function createRow(h) {
       <span class="leader" aria-hidden="true"></span>
       <span class="ritual-streak"></span>
     </button>
-    <button class="seal" type="button" data-action="toggle" aria-pressed="false">${CHECK_SVG}<span class="seal-step" aria-hidden="true"></span></button>
+    <button class="seal" type="button" data-action="toggle" aria-pressed="false">${RING_SVG}${CHECK_SVG}<span class="seal-step" aria-hidden="true"><b></b><small></small></span></button>
     <div class="ritual-meta">
       <span class="ritual-tier"></span>
       <span class="ritual-amount" hidden><b></b><span></span></span>
@@ -285,10 +287,12 @@ function updateRow(li, h, s) {
   amt.hidden = !h.goal;
   if (h.goal) {
     const a = h.amount[today] ?? 0;
-    $('b', amt).textContent = num(a);
-    $('span', amt).textContent = ` / ${withUnit(h.goal.target, h.goal.unit)}`;
-    $('.seal-step', li).textContent = `+${num(h.goal.step)}`;
-    seal.style.setProperty('--q', Math.min(1, a / h.goal.target).toFixed(3));
+    const unit = h.goal.unit;
+    amountMotion(li, h).to(a);
+    $('span', amt).textContent = ` / ${withUnit(h.goal.target, unit)}`;
+    $('.seal-step b', li).textContent = `+${num(h.goal.step)}`;
+    $('.seal-step small', li).textContent = unit.length <= 6 ? unit : '';
+    ringMotion(li).to(Math.min(1, a / h.goal.target));
     seal.setAttribute('aria-label', `${h.name}: ${withUnit(h.goal.step, h.goal.unit)} hinzufügen, heute ${withUnit(a, h.goal.unit)} von ${withUnit(h.goal.target, h.goal.unit)}`);
   }
 
@@ -423,8 +427,10 @@ function change(id, key, mutate) {
 
   const before = snapshot();
   const wasDone = h.log[key] === true;
+  const amountBefore = h.amount?.[key] ?? 0;
   mutate();
   const nowDone = h.log[key] === true;
+  const amountAfter = h.amount?.[key] ?? 0;
   const after = snapshot();
 
   const queue = [];
@@ -446,14 +452,17 @@ function change(id, key, mutate) {
 
   render();
 
+  // an amount moved: the seal answers every step, the check sound takes
+  // over on the step that completes the day
+  const dir = amountAfter >= amountBefore ? 1 : -1;
+  if (h.goal && li && key === today) step(li, h, dir, !wasDone && nowDone);
+
   if (wasDone && !nowDone) {
     feedback.uncheck();
     return;
   }
   if (wasDone === nowDone) {
-    // an amount moved without deciding the day
-    if (li && key === today) step(li);
-    feedback.soft();
+    if (!h.goal || dir < 0) feedback.soft();
     return;
   }
 
@@ -517,14 +526,120 @@ function fire(li, isToday) {
   replay($('.ritual-streak', li), 'punch', 1200);
 }
 
-// A step towards an amount: the seal gives under the finger and the amount
-// turns over; the ring round the seal follows on its own transition.
-function step(li) {
-  const sp = pressSpring($('.seal', li));
-  sp.config(MOTION.soft.response, MOTION.soft.bounce);
-  sp.value = Math.min(sp.value, 0.94);
-  sp.to(1);
-  replay($('.ritual-amount', li), 'punch', 1200);
+// ── Amounts in motion ─────────────────────────────────────────────────────
+// The ring and the number each ride a spring. A tap does not just move them
+// to the new value, it strikes them: the ring surges past and settles, and
+// taps in quick succession build on each other's speed.
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const decimalsOf = (n) => Math.min(2, (String(n).split('.')[1] ?? '').length);
+
+function ringMotion(li) {
+  if (!li._ring) {
+    const fill = $('.seal-ring .fill', li);
+    li._ring = new Spring(0, {
+      response: MOTION.soft.response * 0.85,
+      bounce: 0.24,
+      precision: 0.0004,
+      onUpdate: (v) => {
+        fill.style.strokeDashoffset = (1 - clamp01(v)).toFixed(4);
+        fill.style.opacity = v > 0.004 ? '' : '0';
+      },
+    });
+    li._ring.set(0);
+  }
+  return li._ring;
+}
+
+function amountMotion(li, h) {
+  const b = $('.ritual-amount b', li);
+  li._places = Math.max(decimalsOf(h.goal.step), decimalsOf(h.goal.target));
+  if (!li._num) {
+    li._num = new Spring(h.amount[today] ?? 0, {
+      ...MOTION.smooth,
+      precision: 0.002,
+      onUpdate: (v) => { b.textContent = num(Number(Math.max(0, v).toFixed(li._places))); },
+    });
+    li._num.set(h.amount[today] ?? 0);
+  }
+  return li._num;
+}
+
+// one tap: the seal pops, a wave leaves it, the added amount floats up, the
+// ring is struck and a tone rises with the level
+function step(li, h, dir = 1, completes = false) {
+  const now = performance.now();
+  li._combo = now - (li._lastTap ?? 0) < 680 ? (li._combo ?? 1) + 1 : 1;
+  li._burst = li._combo > 1 ? (li._burst ?? 0) + h.goal.step : h.goal.step;
+  li._lastTap = now;
+  const combo = Math.min(li._combo, 6);
+  const a = h.amount[today] ?? 0;
+  const p = clamp01(a / h.goal.target);
+
+  if (dir > 0 && !completes) feedback.fill(p, combo);
+  if (reduceMotion.matches) return;
+
+  const seal = $('.seal', li);
+  const sp = pressSpring(seal);
+  sp.config(MOTION.soft.response * 0.7, 0.32);
+  sp.value = Math.min(sp.value, 0.9);
+  sp.to(1, 2.4 + combo * 0.7);
+
+  if (completes) {
+    wave(seal, 2.5, 0.9);
+    setTimeout(() => wave(seal, 3.3, 0.45), 110);
+  }
+  if (dir > 0) {
+    ringMotion(li).kick(0.5 + combo * 0.22);
+    wave(seal, 1.75 + combo * 0.08, 0.5);
+    floatUp(li, seal, `+${withUnit(Number(li._burst.toFixed(li._places)), h.goal.unit)}`, combo);
+  }
+
+  const b = $('.ritual-amount b', li);
+  const { easing, duration } = springEasing(MOTION.soft.response * 0.8, 0.3);
+  b.animate([{ scale: 1 + 0.12 + combo * 0.03, color: '#fff' }, { scale: 1 }], { duration: duration * 1000, easing });
+}
+
+// a ring of light that leaves the seal
+function wave(seal, to, alpha) {
+  const w = document.createElement('i');
+  w.className = 'seal-wave';
+  seal.appendChild(w);
+  const { easing, duration } = springEasing(MOTION.slow.response, 0);
+  w.animate(
+    [{ scale: 1, opacity: alpha }, { scale: to, opacity: 0 }],
+    { duration: duration * 1000, easing },
+  ).onfinish = () => w.remove();
+}
+
+// the amount added, rising from the seal; a quick run of taps sums up in one
+function floatUp(li, seal, text, combo) {
+  // drawn above the page, so the row does not clip it
+  let f = li._float;
+  if (!f || !f.isConnected) {
+    f = document.createElement('span');
+    f.className = 'float-add';
+    f.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(f);
+    li._float = f;
+  }
+  const s = seal.getBoundingClientRect();
+  f.style.setProperty('--hink', li.style.getPropertyValue('--hink'));
+  f.style.left = `${s.left + s.width / 2}px`;
+  f.style.top = `${s.top - 4}px`;
+  f.textContent = text;
+  f.getAnimations().forEach((an) => an.cancel());
+  const { easing, duration } = springEasing(MOTION.soft.response, 0.28);
+  const lift = 18 + combo * 2;
+  f.animate(
+    [
+      { translate: '-50% 6px', scale: 0.6, opacity: 0 },
+      { translate: `-50% ${-lift}px`, scale: 1 + combo * 0.05, opacity: 1, offset: 0.35 },
+      { translate: `-50% ${-lift - 6}px`, scale: 1, opacity: 1, offset: 0.75 },
+      { translate: `-50% ${-lift - 10}px`, scale: 0.96, opacity: 0 },
+    ],
+    { duration: duration * 1000 * 1.6, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' },
+  ).onfinish = () => { if (f.getAnimations().length <= 1) f.remove(); };
 }
 
 // Good news goes where the eye is. With the card in view the card itself

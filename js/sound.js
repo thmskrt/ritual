@@ -231,6 +231,16 @@ export const feedback = {
     thump(t, { from: 220, to: 80, gain: 0.35, len: 0.08 });
     click(t, { freq: 4200, gain: 0.18, len: 0.01 });
   },
+  // a step towards an amount: a soft drop on the same scale as the checks,
+  // an octave lower, climbing as the level rises
+  fill(p = 0, combo = 1) {
+    vibrate(6 + Math.round(p * 8));
+    if (!audio()) return;
+    const t = ctx.currentTime + 0.01;
+    thump(t, { from: 210, to: 90, gain: 0.26 + Math.min(combo, 4) * 0.03, len: 0.07 });
+    const i = Math.round(p * (LADDER.length - 2));
+    bell(LADDER[i] / 2, t + 0.006, { decay: 0.4, gain: 0.24 });
+  },
   soft() {
     if (!audio()) return;
     click(ctx.currentTime + 0.01, { freq: 2400, q: 2, gain: 0.12, len: 0.012 });
