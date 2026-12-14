@@ -25,10 +25,6 @@
   <div class="app" id="app" hidden>
     <header class="top">
       <span class="wordmark">Ritual</span>
-      <button class="top-date" id="open-calendar" type="button" aria-haspopup="dialog">
-        <time id="today-date"></time>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3.14"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>
-      </button>
       <button class="icon-btn" id="open-settings" type="button" aria-label="Einstellungen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
       </button>
@@ -62,7 +58,7 @@
           <h2 class="label" id="today-title">Heute</h2>
           <span class="today-count" id="today-count"><b id="today-done"></b> von <span id="today-total"></span></span>
         </div>
-        <button class="week" id="week" type="button" aria-label="Diese Woche, Bilanz öffnen"></button>
+        <button class="week" id="week" type="button" aria-haspopup="dialog" aria-label="Diese Woche, Bilanz öffnen"></button>
         <ol class="rituals" id="rituals"></ol>
         <div class="empty" id="empty" hidden>
           <p>Noch keine Rituale. Eines genügt für den Anfang.</p>
@@ -197,6 +193,7 @@
       <span class="label ceremony-kicker" id="cer-kicker"></span>
       <div class="ceremony-object" id="cer-object"></div>
       <div class="ceremony-steps" id="cer-steps" aria-hidden="true"></div>
+      <div class="ceremony-emblem" id="cer-emblem"></div>
       <h2 class="ceremony-title" id="cer-title"></h2>
       <p class="ceremony-sub" id="cer-sub"></p>
       <p class="ceremony-line" id="cer-line"></p>
