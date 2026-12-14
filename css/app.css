@@ -1296,9 +1296,10 @@ ol { padding: 0; list-style: none; }
   background: none;
   font-family: var(--wide);
   font-stretch: 125%;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
   color: var(--text);
   text-align: left;
 }
