@@ -29,7 +29,9 @@ Stufe Ihrer Karte: Farbe wird verdient.
 - **Rituale:** zählen jeweils ihre eigene Serie und erreichen dieselben Stufen.
 - **Mengen:** Ein Ritual ist entweder einmal abgehakt erledigt oder dann, wenn eine Tagesmenge
   erreicht ist (z. B. 2 L Wasser, ein Tipp = 0,3 L). Jeder Tipp auf den Knopf fügt die eingestellte
-  Menge hinzu, der Ring darum füllt sich. Auf der Seite des Rituals lässt sich der Tag mit −/+
+  Menge hinzu: Der Knopf springt mit Schwung zurück, eine Lichtwelle verlässt ihn, die
+  hinzugefügte Menge steigt auf (schnelle Tipps summieren sich), der Ring wird angeschlagen und
+  schwingt über das Ziel hinaus nach, und ein Ton steigt mit dem Füllstand. Auf der Seite des Rituals lässt sich der Tag mit −/+
   korrigieren. Nachtragen füllt gestern bis zum Ziel. Ein geändertes Ziel gilt für heute und
   gestern; frühere Tage bleiben, wie sie waren.
 - **Symbole:** 36 Symbole zur Auswahl, Vorlagen bringen Symbol und Menge mit. Ohne eigene Wahl
