@@ -18,28 +18,37 @@ function audio() {
   if (!ctx) {
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = 0.22;
+    master.gain.value = 0.17;
+    // everything passes a gentle low-pass: warmth instead of glitter
+    const warm = ctx.createBiquadFilter();
+    warm.type = 'lowpass';
+    warm.frequency.value = 2600;
+    warm.Q.value = 0.5;
     const comp = ctx.createDynamicsCompressor();
-    master.connect(comp).connect(ctx.destination);
+    comp.threshold.value = -20;
+    comp.ratio.value = 3;
+    comp.attack.value = 0.01;
+    master.connect(warm).connect(comp).connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
 }
 
+// soft partials: the bell is struck with felt, not metal
 const BELL = [
   [1, 1],
-  [2.0, 0.42],
-  [2.76, 0.32],
-  [5.4, 0.12],
-  [8.93, 0.05],
+  [2.0, 0.3],
+  [2.76, 0.16],
+  [5.4, 0.04],
+  [8.93, 0.012],
 ];
 
 function bell(freq, when, { decay = 1.2, gain = 0.5 } = {}) {
   const c = ctx;
   const out = c.createGain();
   out.gain.setValueAtTime(0, when);
-  out.gain.linearRampToValueAtTime(gain, when + 0.004);
-  out.gain.exponentialRampToValueAtTime(0.0001, when + decay);
+  out.gain.linearRampToValueAtTime(gain * 0.8, when + 0.014);
+  out.gain.exponentialRampToValueAtTime(0.0001, when + decay * 1.15);
   out.connect(master);
   for (const [ratio, g] of BELL) {
     const o = c.createOscillator();
@@ -51,12 +60,17 @@ function bell(freq, when, { decay = 1.2, gain = 0.5 } = {}) {
     pg.gain.exponentialRampToValueAtTime(0.0001, when + decay / (1 + ratio * 0.35));
     o.connect(pg).connect(out);
     o.start(when);
-    o.stop(when + decay + 0.05);
+    o.stop(when + decay * 1.15 + 0.05);
   }
 }
 
 function click(when, { freq = 3800, q = 1.2, gain = 0.35, len = 0.018 } = {}) {
   const c = ctx;
+  // ticks are muted: lower, broader and quieter than written
+  freq = Math.min(freq, 3200) * 0.6;
+  q = Math.min(q, 1.2) * 0.7;
+  gain *= 0.4;
+  len *= 1.3;
   const buf = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate);
   const data = buf.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3;
@@ -139,15 +153,15 @@ function thump(when, { from = 170, to = 46, gain = 0.9, len = 0.16 } = {}) {
   o.frequency.setValueAtTime(from, when);
   o.frequency.exponentialRampToValueAtTime(to, when + len);
   g.gain.setValueAtTime(0, when);
-  g.gain.linearRampToValueAtTime(gain, when + 0.004);
-  g.gain.exponentialRampToValueAtTime(0.0001, when + len);
+  g.gain.linearRampToValueAtTime(gain * 0.6, when + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + len * 1.1);
   o.connect(g).connect(master);
   o.start(when);
   o.stop(when + len + 0.05);
 }
 
 // Filtered noise that rises in pitch and volume: tension before the reveal.
-function riser(when, dur, gain = 0.16) {
+function riser(when, dur, gain = 0.09) {
   const c = ctx;
   const buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
   const data = buf.getChannelData(0);
@@ -158,7 +172,7 @@ function riser(when, dur, gain = 0.16) {
   f.type = 'bandpass';
   f.Q.value = 2.2;
   f.frequency.setValueAtTime(260, when);
-  f.frequency.exponentialRampToValueAtTime(5200, when + dur);
+  f.frequency.exponentialRampToValueAtTime(2400, when + dur);
   const g = c.createGain();
   g.gain.setValueAtTime(0.0001, when);
   g.gain.exponentialRampToValueAtTime(gain, when + dur * 0.96);
@@ -168,7 +182,8 @@ function riser(when, dur, gain = 0.16) {
 }
 
 // Each ritual of the day rings one step higher, so a full day climbs a scale.
-const LADDER = [1318.5, 1480, 1661.2, 1760, 1975.5, 2217.5, 2489, 2637];
+// an octave lower than a reception bell, so it rings rather than pings
+const LADDER = [659.3, 740, 830.6, 880, 987.8, 1108.7, 1244.5, 1318.5];
 
 export const feedback = {
   // finger lands on a seal: a crisp tick before anything happens
@@ -195,15 +210,15 @@ export const feedback = {
     const t = ctx.currentTime + 0.03;
     thump(t, { from: 120, to: 36, gain: 1, len: 0.32 });
     pad([82.4, 123.5, 164.8], t, 2.6, 0.07);
-    [1318.5, 1661.2, 1975.5, 2637].forEach((f, i) => bell(f, t + 0.02 + i * 0.065, { decay: 2.2 - i * 0.2, gain: 0.34 }));
+    [659.3, 830.6, 987.8, 1318.5].forEach((f, i) => bell(f, t + 0.02 + i * 0.075, { decay: 2.4 - i * 0.2, gain: 0.3 }));
   },
   rescue() {
     vibrate([10, 40, 10, 40, 22]);
     if (!audio()) return;
     const t = ctx.currentTime + 0.02;
     thump(t, { gain: 0.7 });
-    bell(1568, t, { decay: 1.0, gain: 0.3 });
-    bell(2093, t + 0.09, { decay: 1.4, gain: 0.3 });
+    bell(784, t, { decay: 1.2, gain: 0.28 });
+    bell(1046.5, t + 0.1, { decay: 1.6, gain: 0.28 });
   },
   // the build-up before an upgrade: rising hiss, ticks that come faster
   tension(ms) {
@@ -239,7 +254,7 @@ export const feedback = {
     const t = ctx.currentTime + 0.01;
     thump(t, { from: 210, to: 90, gain: 0.26 + Math.min(combo, 4) * 0.03, len: 0.07 });
     const i = Math.round(p * (LADDER.length - 2));
-    bell(LADDER[i] / 2, t + 0.006, { decay: 0.4, gain: 0.24 });
+    bell(LADDER[i] / 2, t + 0.006, { decay: 0.45, gain: 0.2 });
   },
   soft() {
     if (!audio()) return;
