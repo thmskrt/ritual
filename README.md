@@ -129,7 +129,10 @@ Prägung, Mechanik und weißes Licht.
   und legt sich zurück. Ist sie gerade nicht zu sehen, meldet die Leiste oben den Tag.
 - **Stufenleiste:** Unter der Karte, in einer Zeile: die nächste Stufe in ihrer Farbe,
   die verbleibenden Tage und eine schmale Leiste aus Tagen (auf langen Strecken aus
-  Wochen), die von der Farbe der eigenen Karte in die der nächsten übergeht.
+  Wochen), die von der Farbe der eigenen Karte in die der nächsten übergeht. Ihr erstes,
+  längeres Segment ist die Stufe, die man schon hält, und leuchtet von Anfang an.
+- **Erledigt:** Ein erledigtes Ritual behält ein weiches Licht vom Siegel her, Name und
+  Symbol leuchten leicht, das Siegel selbst glüht in der Farbe der Stufe.
 - **Rituale:** Jedes Ritual liegt auf einem Band in der Farbe der Karte seiner eigenen
   Stufe, das nach rechts ausläuft; Haarlinien trennen die Rituale.
 - **Rangzeichen:** Jede Stufe zeigt sich wie bei einer Kreditkarte als die Karte selbst,
