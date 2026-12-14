@@ -7,6 +7,7 @@ import { setOdometer } from './odometer.js';
 import { feedback, configureFeedback } from './sound.js';
 import { Spring, MOTION, springEasing } from './spring.js';
 import { emblemHTML } from './emblem.js';
+import { ICONS, ICON_IDS, iconSVG, guessIcon, habitIcon } from './icons.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const root = document.documentElement;
@@ -49,7 +50,7 @@ function countUp(el, to) {
 // move little; only rare events move much.
 
 // Pressable controls sink under the finger and rise again when released.
-const PRESSABLE = '.seal, .btn, .btn-quiet, .pick, .catchup, .add, .icon-btn, .status, .toggle, .ladder li, .week';
+const PRESSABLE = '.seal, .btn, .btn-quiet, .pick, .catchup, .add, .icon-btn, .status, .toggle, .ladder li, .week, .icon-opt, .seg-opt, .stepper';
 const pressDepth = (el) => (el.matches('.seal') ? 0.92 : el.matches('.status, .week, .add, .ladder li, .toggle') ? 0.985 : 0.96);
 
 function pressSpring(el) {
@@ -96,6 +97,17 @@ let ceremonyBusy = false;
 const days = (n) => `${n} ${n === 1 ? 'Tag' : 'Tage'}`;
 // dative: "seit 3 Tagen", "Serie von 4 Tagen"
 const daysDat = (n) => `${n} ${n === 1 ? 'Tag' : 'Tagen'}`;
+// amounts in German: 0,3 · 2 · 10.000
+const num = (n) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+// reads 0,3 and 0.3 alike, and 10.000 as ten thousand
+function parseNum(text) {
+  let t = String(text).trim().replace(/\s/g, '');
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  const v = Number(t);
+  return t && Number.isFinite(v) ? v : NaN;
+}
+const withUnit = (n, unit) => (unit ? `${num(n)} ${unit}` : num(n));
 
 function greeting() {
   const h = new Date().getHours();
@@ -228,13 +240,15 @@ function createRow(h) {
   li.dataset.id = h.id;
   li.innerHTML = `
     <button class="ritual-main" type="button" data-action="open">
+      <span class="ritual-icon" aria-hidden="true"></span>
       <span class="ritual-name"></span>
       <span class="leader" aria-hidden="true"></span>
       <span class="ritual-streak"></span>
     </button>
-    <button class="seal" type="button" data-action="toggle" aria-pressed="false">${CHECK_SVG}</button>
+    <button class="seal" type="button" data-action="toggle" aria-pressed="false">${CHECK_SVG}<span class="seal-step" aria-hidden="true"></span></button>
     <div class="ritual-meta">
       <span class="ritual-tier"></span>
+      <span class="ritual-amount" hidden><b></b><span></span></span>
       <span class="notches" aria-hidden="true">${'<i class="notch"></i>'.repeat(7)}</span>
     </div>
     <button class="catchup" type="button" data-action="catchup" hidden></button>`;
@@ -254,9 +268,29 @@ function updateRow(li, h, s) {
   $('.ritual-main', li).setAttribute('aria-label', `${h.name}: ${days(s.count)} in Folge, Details öffnen`);
   setOdometer($('.ritual-streak', li), s.count, 1);
 
+  const icon = habitIcon(h);
+  const ic = $('.ritual-icon', li);
+  if (ic.dataset.icon !== icon) {
+    ic.dataset.icon = icon;
+    ic.innerHTML = iconSVG(icon);
+  }
+
   const seal = $('.seal', li);
   seal.setAttribute('aria-pressed', String(s.todayDone));
   seal.setAttribute('aria-label', `${h.name} heute erledigt`);
+
+  // an amount to reach: the seal adds a step and fills as a ring
+  const amt = $('.ritual-amount', li);
+  li.classList.toggle('is-amount', Boolean(h.goal));
+  amt.hidden = !h.goal;
+  if (h.goal) {
+    const a = h.amount[today] ?? 0;
+    $('b', amt).textContent = num(a);
+    $('span', amt).textContent = ` / ${withUnit(h.goal.target, h.goal.unit)}`;
+    $('.seal-step', li).textContent = `+${num(h.goal.step)}`;
+    seal.style.setProperty('--q', Math.min(1, a / h.goal.target).toFixed(3));
+    seal.setAttribute('aria-label', `${h.name}: ${withUnit(h.goal.step, h.goal.unit)} hinzufügen, heute ${withUnit(a, h.goal.unit)} von ${withUnit(h.goal.target, h.goal.unit)}`);
+  }
 
   const tierEl = $('.ritual-tier', li);
   if (tierEl.dataset.tier !== String(s.tier)) {
@@ -357,18 +391,44 @@ function showNote(text) {
   noteTimer = setTimeout(() => el.classList.remove('is-on'), 4600);
 }
 
+// An amount for a day; the day counts once the target is reached.
+function setAmount(h, key, value) {
+  const v = Math.max(0, Math.round(value * 1000) / 1000);
+  h.amount ??= {};
+  if (v > 0) h.amount[key] = v;
+  else delete h.amount[key];
+  if (v >= h.goal.target) h.log[key] = true;
+  else delete h.log[key];
+}
+
 function toggle(id, key) {
+  const h = state.habits.find((x) => x.id === id);
+  if (!h) return;
+  if (h.goal) {
+    // a tap adds one step; catching up on yesterday fills it to the target
+    const cur = h.amount?.[key] ?? 0;
+    const next = key === today ? cur + h.goal.step : Math.max(cur, h.goal.target);
+    change(id, key, () => setAmount(h, key, next));
+    return;
+  }
+  change(id, key, () => {
+    if (h.log[key] === true) delete h.log[key];
+    else h.log[key] = true;
+  });
+}
+
+function change(id, key, mutate) {
   const h = state.habits.find((x) => x.id === id);
   if (!h || !canToggle(h, key, today) || ceremonyBusy) return;
 
   const before = snapshot();
   const wasDone = h.log[key] === true;
-  if (wasDone) delete h.log[key];
-  else h.log[key] = true;
+  mutate();
+  const nowDone = h.log[key] === true;
   const after = snapshot();
 
   const queue = [];
-  if (!wasDone) {
+  if (!wasDone && nowDone) {
     if (after.card.tier > state.ack.card) {
       queue.push({ kind: 'card', from: before.card.tier, to: after.card.tier, count: after.card.count });
       state.ack.card = after.card.tier;
@@ -382,12 +442,18 @@ function toggle(id, key) {
   persist();
 
   const li = $(`.ritual[data-id="${CSS.escape(id)}"]`);
-  if (!wasDone && li) fire(li, key === today);
+  if (!wasDone && nowDone && li) fire(li, key === today);
 
   render();
 
-  if (wasDone) {
+  if (wasDone && !nowDone) {
     feedback.uncheck();
+    return;
+  }
+  if (wasDone === nowDone) {
+    // an amount moved without deciding the day
+    if (li && key === today) step(li);
+    feedback.soft();
     return;
   }
 
@@ -449,6 +515,16 @@ function fire(li, isToday) {
     sp.to(1);
   }
   replay($('.ritual-streak', li), 'punch', 1200);
+}
+
+// A step towards an amount: the seal gives under the finger and the amount
+// turns over; the ring round the seal follows on its own transition.
+function step(li) {
+  const sp = pressSpring($('.seal', li));
+  sp.config(MOTION.soft.response, MOTION.soft.bounce);
+  sp.value = Math.min(sp.value, 0.94);
+  sp.to(1);
+  replay($('.ritual-amount', li), 'punch', 1200);
 }
 
 // Good news goes where the eye is. With the card in view the card itself
@@ -709,26 +785,170 @@ document.querySelectorAll('dialog.sheet').forEach((d) => {
   attachSheetDrag(d);
 });
 
-// add
-$('#open-add').addEventListener('click', () => {
-  $('#add-name').value = '';
-  openSheet('sheet-add');
-  $('#add-name').focus();
-});
+// add and edit
+const PRESETS = [
+  { name: 'Wasser trinken', icon: 'drop', goal: { target: 2, step: 0.25, unit: 'L' } },
+  { name: 'Lesen', icon: 'book', goal: { target: 20, step: 5, unit: 'Seiten' } },
+  { name: 'Schritte', icon: 'steps', goal: { target: 10000, step: 1000, unit: 'Schritte' } },
+  { name: 'Meditation', icon: 'lotus', goal: { target: 10, step: 5, unit: 'Min.' } },
+  { name: 'Laufen', icon: 'shoe', goal: { target: 5, step: 1, unit: 'km' } },
+  { name: 'Liegestütze', icon: 'dumbbell', goal: { target: 50, step: 10, unit: 'Wdh.' } },
+  { name: 'Sprache lernen', icon: 'speech', goal: { target: 15, step: 5, unit: 'Min.' } },
+  { name: 'Training', icon: 'dumbbell' },
+  { name: 'Früh aufstehen', icon: 'sunrise' },
+  { name: 'Kein Alkohol', icon: 'noalcohol' },
+  { name: 'Kalt duschen', icon: 'snowflake' },
+  { name: 'Journaling', icon: 'pen' },
+];
+const UNITS = ['L', 'ml', 'Gläser', 'Seiten', 'Min.', 'Std.', 'km', 'Schritte', 'Wdh.', 'Mal'];
+const presetFor = (name) => PRESETS.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
+
+// the form's state: which ritual is edited (none when adding), its symbol,
+// whether the symbol was chosen by hand, and the kind of goal
+const draft = { editId: null, icon: 'ring', iconChosen: false, kind: 'check' };
+
+function buildAddSheet() {
+  const presets = $('#add-presets');
+  presets.innerHTML = PRESETS.map((p, i) => `<button type="button" class="pick preset" data-preset="${i}">${iconSVG(p.icon)}<span>${p.name}</span></button>`).join('');
+  presets.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-preset]');
+    if (!b) return;
+    const p = PRESETS[Number(b.dataset.preset)];
+    $('#add-name').value = p.name;
+    fillDraft({ icon: p.icon, iconChosen: true, goal: p.goal });
+    feedback.soft();
+  });
+
+  const grid = $('#add-icons');
+  grid.innerHTML = ICON_IDS.map((id) => `<button type="button" class="icon-opt" role="radio" data-icon="${id}" aria-label="${ICONS[id].label}" title="${ICONS[id].label}">${iconSVG(id)}</button>`).join('');
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-icon]');
+    if (!b) return;
+    draft.icon = b.dataset.icon;
+    draft.iconChosen = true;
+    paintDraft();
+    feedback.soft();
+  });
+
+  document.querySelectorAll('#sheet-add .seg-opt').forEach((b) => b.addEventListener('click', () => {
+    draft.kind = b.dataset.kind;
+    paintDraft();
+    if (draft.kind === 'amount' && !$('#add-target').value) $('#add-target').focus();
+    feedback.soft();
+  }));
+
+  const units = $('#add-units');
+  units.innerHTML = UNITS.map((u) => `<button type="button" class="pick unit" data-unit="${u}">${u}</button>`).join('');
+  units.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-unit]');
+    if (!b) return;
+    $('#add-unit').value = b.dataset.unit;
+    paintDraft();
+    feedback.soft();
+  });
+
+  // the symbol follows the name until one is picked by hand
+  $('#add-name').addEventListener('input', () => {
+    $('#add-name').closest('.field').classList.remove('is-invalid');
+    if (draft.iconChosen) return;
+    draft.icon = guessIcon($('#add-name').value);
+    paintDraft();
+  });
+  for (const id of ['#add-target', '#add-step', '#add-unit']) {
+    $(id).addEventListener('input', () => {
+      $(id).closest('.field').classList.remove('is-invalid');
+      paintDraft();
+    });
+  }
+}
+
+function fillDraft({ icon, iconChosen, goal }) {
+  draft.icon = icon;
+  draft.iconChosen = iconChosen;
+  draft.kind = goal ? 'amount' : 'check';
+  $('#add-target').value = goal ? num(goal.target) : '';
+  $('#add-step').value = goal ? num(goal.step) : '';
+  $('#add-unit').value = goal?.unit ?? '';
+  document.querySelectorAll('#sheet-add .is-invalid').forEach((f) => f.classList.remove('is-invalid'));
+  paintDraft();
+}
+
+function paintDraft() {
+  document.querySelectorAll('#add-icons .icon-opt').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.icon === draft.icon)));
+  document.querySelectorAll('#sheet-add .seg-opt').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.kind === draft.kind)));
+  $('#amount-set').hidden = draft.kind !== 'amount';
+  const unit = $('#add-unit').value.trim();
+  document.querySelectorAll('#add-units .unit').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.unit === unit)));
+  const target = parseNum($('#add-target').value);
+  const stepV = parseNum($('#add-step').value);
+  const preview = $('#amount-preview');
+  if (target > 0 && stepV > 0) {
+    const taps = Math.ceil(target / stepV - 1e-9);
+    preview.innerHTML = `Ein Tipp: <b>+${withUnit(stepV, unit)}</b> · erledigt bei <b>${withUnit(target, unit)}</b>, nach ${taps} ${taps === 1 ? 'Tipp' : 'Tipps'}`;
+  } else {
+    preview.textContent = 'Zum Beispiel 2 L am Tag, ein Tipp sind 0,3 L.';
+  }
+}
+
+function openAdd(editId = null) {
+  const h = editId && state.habits.find((x) => x.id === editId);
+  draft.editId = h ? h.id : null;
+  $('#add-title').textContent = h ? 'Ritual bearbeiten' : 'Neues Ritual';
+  $('#add-submit').textContent = h ? 'Speichern' : 'Hinzufügen';
+  $('#add-presets').hidden = Boolean(h);
+  $('#add-hint').textContent = h
+    ? 'Ein neues Ziel gilt für heute und gestern; frühere Tage bleiben, wie sie waren.'
+    : 'Ein neues Ritual zählt ab heute. Ihre Karte verlangt ab sofort auch dieses Ritual für einen vollständigen Tag.';
+  $('#add-name').value = h ? h.name : '';
+  fillDraft(h ? { icon: habitIcon(h), iconChosen: Boolean(h.icon), goal: h.goal } : { icon: 'ring', iconChosen: false, goal: null });
+  const d = openSheet('sheet-add');
+  d.scrollTop = 0;
+  if (!h) $('#add-name').focus();
+}
+
+buildAddSheet();
+$('#open-add').addEventListener('click', () => openAdd());
+
+function invalid(sel) {
+  const f = $(sel).closest('.field');
+  replay(f, 'is-invalid', 99999);
+  $(sel).focus();
+  feedback.uncheck();
+}
 
 $('#add-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const dlg = $('#sheet-add');
   if (e.submitter?.value === 'cancel') return closeSheet(dlg);
-  const name = $('#add-name').value.trim();
-  if (!name) return;
-  addHabit(name);
+  const name = $('#add-name').value.trim().slice(0, 40);
+  if (!name) return invalid('#add-name');
+  let goal = null;
+  if (draft.kind === 'amount') {
+    const target = parseNum($('#add-target').value);
+    const stepV = parseNum($('#add-step').value);
+    if (!(target > 0)) return invalid('#add-target');
+    if (!(stepV > 0)) return invalid('#add-step');
+    goal = { target: Math.min(target, 1e6), step: Math.min(stepV, 1e6), unit: $('#add-unit').value.trim().slice(0, 12) };
+  }
+  const spec = { name, icon: draft.icon, goal };
+  if (draft.editId) editHabit(draft.editId, spec);
+  else addHabit(spec);
   closeSheet(dlg);
   feedback.soft();
 });
 
-function addHabit(name) {
+function newHabit({ name, icon, goal }) {
   const h = { id: newId(), name: name.slice(0, 40), createdAt: today, log: {} };
+  if (icon) h.icon = icon;
+  if (goal) {
+    h.goal = { ...goal };
+    h.amount = {};
+  }
+  return h;
+}
+
+function addHabit(spec) {
+  const h = newHabit(spec);
   state.habits.push(h);
   state.ack.habits[h.id] = 0;
   persist();
@@ -740,6 +960,30 @@ function addHabit(name) {
     [{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }],
     { duration: reduceMotion.matches ? 1 : duration * 1000, easing },
   );
+}
+
+// A changed goal settles the days that can still be changed (today and
+// yesterday); the days before stay as they were kept.
+function editHabit(id, { name, icon, goal }) {
+  const h = state.habits.find((x) => x.id === id);
+  if (!h) return;
+  h.name = name;
+  h.icon = icon;
+  if (goal) {
+    h.goal = { ...goal };
+    h.amount ??= {};
+    for (const key of [today, addDays(today, -1)]) {
+      if (!canToggle(h, key, today)) continue;
+      if (key in h.amount) setAmount(h, key, h.amount[key]);
+      else if (h.log[key] === true) setAmount(h, key, h.goal.target);
+    }
+  } else {
+    delete h.goal;
+    delete h.amount;
+  }
+  reconcile();
+  persist();
+  render();
 }
 
 // status ladder
@@ -911,10 +1155,22 @@ function renderHabitSheet() {
       <div class="hd-stat"><b>${best}</b><span class="label">Bestmarke</span></div>
       <div class="hd-stat"><b>${total}</b><span class="label">Gesamt</span></div>
     </div>
+    ${h.goal ? `<div class="hd-today">
+      <span class="label">Heute</span>
+      <div class="hd-amount"><b id="hd-amount"></b><span id="hd-target"></span></div>
+      <div class="hd-steppers">
+        <button class="stepper" type="button" id="hd-minus"></button>
+        <button class="stepper is-plus" type="button" id="hd-plus"></button>
+      </div>
+      <div class="hd-bar" aria-hidden="true"><i id="hd-bar"></i></div>
+    </div>` : ''}
     <div class="label hd-caption"><span>Logbuch</span><span></span></div>
     <div class="hd-log" aria-hidden="true"></div>
     <ol class="hd-path"></ol>
-    <div><button class="btn-quiet danger" type="button" id="habit-delete">Ritual entfernen</button></div>`;
+    <div class="hd-actions">
+      <button class="btn-quiet" type="button" id="habit-edit">Ziel und Symbol ändern</button>
+      <button class="btn-quiet danger" type="button" id="habit-delete">Ritual entfernen</button>
+    </div>`;
 
   const title = $('#habit-title', body);
   title.value = h.name;
@@ -970,6 +1226,36 @@ function renderHabitSheet() {
     }
     li.append(name, when);
     path.appendChild(li);
+  });
+
+  // today's amount, by the step up or down
+  if (h.goal) {
+    const paintToday = () => {
+      const a = h.amount?.[today] ?? 0;
+      $('#hd-amount', body).textContent = num(a);
+      $('#hd-target', body).textContent = ` / ${withUnit(h.goal.target, h.goal.unit)}`;
+      $('#hd-minus', body).textContent = `−${num(h.goal.step)}`;
+      $('#hd-minus', body).setAttribute('aria-label', `${withUnit(h.goal.step, h.goal.unit)} abziehen`);
+      $('#hd-minus', body).disabled = a <= 0;
+      $('#hd-plus', body).textContent = `+${num(h.goal.step)}`;
+      $('#hd-plus', body).setAttribute('aria-label', `${withUnit(h.goal.step, h.goal.unit)} hinzufügen`);
+      $('#hd-bar', body).style.setProperty('--q', Math.min(1, a / h.goal.target).toFixed(3));
+      $('.hd-today', body).classList.toggle('is-done', h.log[today] === true);
+    };
+    const by = (dir) => {
+      const a = h.amount?.[today] ?? 0;
+      change(h.id, today, () => setAmount(h, today, a + dir * h.goal.step));
+      paintToday();
+      replay($('.hd-amount', body), 'punch', 1200);
+    };
+    $('#hd-minus', body).addEventListener('click', () => by(-1));
+    $('#hd-plus', body).addEventListener('click', () => by(1));
+    paintToday();
+  }
+
+  $('#habit-edit', body).addEventListener('click', () => {
+    closeSheet($('#sheet-habit'));
+    setTimeout(() => openAdd(h.id), reduceMotion.matches ? 0 : 180);
   });
 
   // delete with a second tap to confirm
@@ -1084,7 +1370,7 @@ $('#rituals').addEventListener('click', (e) => {
 
 // ── Welcome ───────────────────────────────────────────────────────────────
 
-const SUGGESTIONS = ['Lesen', 'Training', 'Meditation', 'Früh aufstehen', 'Kein Alkohol', 'Journaling', 'Spaziergang', 'Kalt duschen', 'Sprache lernen', 'Kein Zucker'];
+const SUGGESTIONS = ['Wasser trinken', 'Lesen', 'Training', 'Meditation', 'Schritte', 'Früh aufstehen', 'Kein Alkohol', 'Journaling', 'Kalt duschen', 'Sprache lernen'];
 
 function showWelcome() {
   state = blankState(today);
@@ -1149,9 +1435,11 @@ function showWelcome() {
     e.preventDefault();
     if (!chosen.size) return;
     for (const name of chosen) {
-      const id = newId();
-      state.habits.push({ id, name, createdAt: today, log: {} });
-      state.ack.habits[id] = 0;
+      // a suggestion brings its symbol and amount along
+      const p = presetFor(name);
+      const h = newHabit({ name, icon: p?.icon ?? guessIcon(name), goal: p?.goal ?? null });
+      state.habits.push(h);
+      state.ack.habits[h.id] = 0;
     }
     state.onboarded = true;
     persist();

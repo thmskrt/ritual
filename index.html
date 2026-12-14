@@ -102,17 +102,47 @@
 
   <!-- Sheets ────────────────────────────────────────────────────────────── -->
   <dialog class="sheet" id="sheet-add" aria-labelledby="add-title">
-    <form method="dialog" class="sheet-inner" id="add-form" autocomplete="off">
+    <form method="dialog" class="sheet-inner" id="add-form" autocomplete="off" novalidate>
       <div class="sheet-head">
         <h2 class="sheet-title" id="add-title">Neues Ritual</h2>
         <button class="icon-btn" value="cancel" formnovalidate aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
+      <div class="add-presets" id="add-presets" role="group" aria-label="Vorlagen"></div>
       <label class="field">
         <span class="label">Bezeichnung</span>
-        <input id="add-name" maxlength="40" placeholder="z. B. 20 Seiten lesen" required>
+        <input id="add-name" maxlength="40" placeholder="z. B. Wasser trinken" required>
       </label>
-      <p class="sheet-hint">Ein neues Ritual zählt ab heute. Ihre Karte verlangt ab sofort auch dieses Ritual für einen vollständigen Tag.</p>
-      <button class="btn" type="submit" value="add">Hinzufügen</button>
+      <fieldset class="add-group">
+        <legend class="label">Symbol</legend>
+        <div class="icon-grid" id="add-icons" role="radiogroup" aria-label="Symbol"></div>
+      </fieldset>
+      <fieldset class="add-group">
+        <legend class="label">Erledigt, wenn</legend>
+        <div class="seg" role="radiogroup" aria-label="Art des Rituals">
+          <button type="button" class="seg-opt" data-kind="check" role="radio">einmal abgehakt</button>
+          <button type="button" class="seg-opt" data-kind="amount" role="radio">eine Menge erreicht</button>
+        </div>
+        <div class="amount-set" id="amount-set" hidden>
+          <div class="amount-fields">
+            <label class="field">
+              <span class="label">Tagesziel</span>
+              <input id="add-target" inputmode="decimal" placeholder="2">
+            </label>
+            <label class="field">
+              <span class="label">Einheit</span>
+              <input id="add-unit" maxlength="12" placeholder="L">
+            </label>
+            <label class="field">
+              <span class="label">Pro Tipp</span>
+              <input id="add-step" inputmode="decimal" placeholder="0,3">
+            </label>
+          </div>
+          <div class="unit-picks" id="add-units" role="group" aria-label="Einheiten"></div>
+          <p class="amount-preview" id="amount-preview" aria-live="polite"></p>
+        </div>
+      </fieldset>
+      <p class="sheet-hint" id="add-hint">Ein neues Ritual zählt ab heute. Ihre Karte verlangt ab sofort auch dieses Ritual für einen vollständigen Tag.</p>
+      <button class="btn" type="submit" value="add" id="add-submit">Hinzufügen</button>
     </form>
   </dialog>
 

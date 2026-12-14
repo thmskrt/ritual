@@ -1073,8 +1073,9 @@ ol { padding: 0; list-style: none; }
   border: 1px solid var(--line-2);
   border-radius: 50%;
   background: transparent;
-  transition: border-color var(--d-quick) var(--ease-quick), box-shadow var(--d-smooth) var(--ease-smooth);
+  transition: border-color var(--d-quick) var(--ease-quick), box-shadow var(--d-smooth) var(--ease-smooth), --q var(--d-smooth) var(--ease-smooth);
 }
+.seal > svg, .seal > .seal-step { grid-area: 1 / 1; }
 .seal:hover { border-color: var(--hink); }
 .seal svg {
   width: 20px;
@@ -1112,6 +1113,57 @@ ol { padding: 0; list-style: none; }
 }
 .seal[aria-pressed='true']::before { clip-path: circle(72% at 50% 50%); }
 .seal[aria-pressed='true'] svg { stroke-dashoffset: 0; }
+
+/* rituals with an amount: the seal adds a step, shows it, and fills as a ring */
+@property --q {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+.seal-step { display: none; }
+.ritual.is-amount .seal-step {
+  display: block;
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  transition: opacity var(--d-quick) var(--ease-quick);
+}
+.ritual.is-amount .seal[aria-pressed='true'] .seal-step { opacity: 0; }
+.ritual.is-amount .seal::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: conic-gradient(var(--hink) calc(var(--q) * 1turn), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  pointer-events: none;
+}
+
+.ritual-icon {
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  margin-right: -2px;
+  color: var(--text);
+  opacity: 0.88;
+}
+.ritual-icon .ico { display: block; width: 100%; height: 100%; }
+
+.ritual-amount {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.ritual-amount b { font-size: 15px; font-weight: 800; color: var(--text); }
+.ritual-amount.punch b { animation: punch var(--d-smooth) var(--ease-smooth); }
 
 /* catching up on yesterday: a filled pill, copper while a streak hangs on it */
 .catchup {
@@ -1440,6 +1492,47 @@ ol { padding: 0; list-style: none; }
 .hd-log i.void { background: rgba(255, 255, 255, 0.02); }
 .hd-log i.is-today { box-shadow: inset 0 0 0 1px var(--text-3); }
 .hd-log i.is-today.on { box-shadow: none; }
+/* today's amount in the ritual's sheet */
+.hd-today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px 14px;
+}
+.hd-today .label { grid-column: 1 / -1; }
+.hd-amount { font-family: var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hd-amount b { font-size: calc(var(--t4) * 1.15); font-weight: 750; letter-spacing: -0.03em; line-height: 1; }
+.hd-amount span { font-size: var(--t1); font-weight: 600; color: var(--text-2); }
+.hd-amount.punch b { animation: punch var(--d-smooth) var(--ease-smooth); }
+.hd-steppers { display: flex; gap: 8px; }
+.stepper {
+  min-width: 68px;
+  height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  transition: background-color var(--d-quick) var(--ease-quick), opacity var(--d-quick) var(--ease-quick);
+}
+.stepper.is-plus { background: var(--text); color: var(--bg); }
+.stepper:disabled { opacity: 0.35; }
+.hd-bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; }
+.hd-bar i {
+  display: block;
+  height: 100%;
+  background: var(--hink);
+  transform: scaleX(var(--q));
+  transform-origin: left center;
+  transition: --q var(--d-smooth) var(--ease-smooth);
+}
+.hd-today.is-done .hd-bar i { box-shadow: 0 0 calc(pi * 3px) var(--hink); }
+.hd-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
 .hd-caption { display: flex; justify-content: space-between; margin-bottom: -10px; }
 
 .hd-path li {
@@ -1738,3 +1831,63 @@ button {
   .today { margin-top: 16px; }
   .ritual { padding-top: 14px; padding-bottom: 13px; }
 }
+
+/* ── Add and edit ─────────────────────────────────────────────────────── */
+.ico { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.add-presets {
+  display: flex;
+  gap: 8px;
+  margin: 0 -24px;
+  padding: 0 24px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding: 0 24px;
+}
+.add-presets::-webkit-scrollbar { display: none; }
+.pick.preset { display: inline-flex; align-items: center; gap: 7px; flex: none; white-space: nowrap; padding-left: 12px; }
+.pick.preset .ico { width: 18px; height: 18px; }
+
+.add-group { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.add-group legend { padding: 0; margin-bottom: 12px; }
+
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.icon-opt {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text-2);
+  transition: background-color var(--d-quick) var(--ease-quick), color var(--d-quick) var(--ease-quick);
+}
+.icon-opt .ico { width: 22px; height: 22px; }
+.icon-opt:hover { color: var(--text); }
+.icon-opt[aria-checked='true'] { background: var(--text); color: var(--bg); }
+.icon-opt[aria-checked='true'] .ico { stroke-width: 1.9; }
+
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--fill); }
+.seg-opt {
+  padding: 11px 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-2);
+  transition: background-color var(--d-quick) var(--ease-quick), color var(--d-quick) var(--ease-quick);
+}
+.seg-opt[aria-checked='true'] { background: var(--text); color: var(--bg); }
+
+.amount-set { display: grid; gap: 14px; margin-top: 6px; }
+.amount-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.amount-fields input { font-family: var(--display); font-weight: 700; font-variant-numeric: tabular-nums; }
+.unit-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick.unit { padding: 7px 12px 8px; font-size: 13px; }
+.amount-preview { margin: 0; font-size: 14px; color: var(--text-2); text-wrap: pretty; }
+.amount-preview b { color: var(--text); font-weight: 750; }
+
+.field.is-invalid input { border-bottom-color: var(--copper); }
+.field.is-invalid .label { color: var(--copper); }

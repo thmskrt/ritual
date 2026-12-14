@@ -27,6 +27,13 @@ Stufe Ihrer Karte: Farbe wird verdient.
 
 - **Karte:** zählt Tage, an denen *alle* Rituale erfüllt wurden, die an diesem Tag schon existierten.
 - **Rituale:** zählen jeweils ihre eigene Serie und erreichen dieselben Stufen.
+- **Mengen:** Ein Ritual ist entweder einmal abgehakt erledigt oder dann, wenn eine Tagesmenge
+  erreicht ist (z. B. 2 L Wasser, ein Tipp = 0,3 L). Jeder Tipp auf den Knopf fügt die eingestellte
+  Menge hinzu, der Ring darum füllt sich. Auf der Seite des Rituals lässt sich der Tag mit −/+
+  korrigieren. Nachtragen füllt gestern bis zum Ziel. Ein geändertes Ziel gilt für heute und
+  gestern; frühere Tage bleiben, wie sie waren.
+- **Symbole:** 36 Symbole zur Auswahl, Vorlagen bringen Symbol und Menge mit. Ohne eigene Wahl
+  wird das Symbol aus dem Namen erraten.
 - **Nachtragen:** Ein vergessener Tag kann am Folgetag bis Mitternacht abgehakt werden.
   Bis dahin wird die Serie gehalten und als gefährdet markiert. Ältere Tage sind endgültig.
 - Solange gestern offen ist, zählt der heutige Haken erst, wenn gestern nachgetragen ist.
@@ -83,6 +90,7 @@ js/card.js          Karte: Guilloche-Rosette, Metall, Vorder- und Rückseite, Be
 js/streak.js        Serienlogik inkl. Nachtragen
 js/tiers.js         Stufen, Farbpalette und Kartenmaterialien
 js/emblem.js        Rangzeichen je Stufe: Karte im Kleinen (SVG)
+js/icons.js         Symbole der Rituale und Erraten aus dem Namen
 js/dates.js         Kalendertage ohne Sommerzeit-Fehler
 js/sound.js         Klang (WebAudio, synthetisiert) und Haptik
 js/store.js         Speichern, Import, Export

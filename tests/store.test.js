@@ -33,3 +33,18 @@ test('sanitize rejects files that are not Ritual data', () => {
   const s = sanitize({ habits: [{ name: 'x', createdAt: '2026-12-01', log: { '2026-12-02': true, bad: true } }] });
   assert.deepEqual(Object.keys(s.habits[0].log), ['2026-12-02']);
 });
+
+test('symbols and daily amounts survive a round trip, junk does not', () => {
+  const s = sanitize({
+    habits: [
+      { id: 'w', name: 'Wasser', createdAt: '2026-12-01', icon: 'drop', goal: { target: 2, step: 0.3, unit: 'L' }, amount: { '2026-12-13': 2.1, '2026-12-14': 0.6, bad: 3, '2026-12-12': -1 }, log: { '2026-12-13': true } },
+      { id: 'x', name: 'Lesen', createdAt: '2026-12-01', icon: '<script>', goal: { target: 0, step: 1 }, log: {} },
+    ],
+  });
+  assert.equal(s.habits[0].icon, 'drop');
+  assert.deepEqual(s.habits[0].goal, { target: 2, step: 0.3, unit: 'L' });
+  assert.deepEqual(s.habits[0].amount, { '2026-12-13': 2.1, '2026-12-14': 0.6 });
+  assert.equal(s.habits[1].icon, undefined);
+  assert.equal(s.habits[1].goal, undefined);
+  assert.equal(s.habits[1].amount, undefined);
+});

@@ -82,6 +82,27 @@ export function newId() {
   return (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).slice(0, 12);
 }
 
+const positive = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
+
+// What a ritual may carry beyond its checks: a symbol, and a daily amount
+// to reach (target, how much one tap adds, the unit) with the amounts kept.
+function extras(h) {
+  const out = {};
+  if (typeof h.icon === 'string' && /^[a-z]{2,16}$/.test(h.icon)) out.icon = h.icon;
+  const g = h.goal;
+  if (g && positive(g.target) && positive(g.step)) {
+    out.goal = {
+      target: Math.min(g.target, 1e6),
+      step: Math.min(g.step, 1e6),
+      unit: typeof g.unit === 'string' ? g.unit.trim().slice(0, 12) : '',
+    };
+    out.amount = Object.fromEntries(
+      Object.entries(h.amount ?? {}).filter(([k, v]) => isValidKey(k) && positive(v)),
+    );
+  }
+  return out;
+}
+
 // Accepts anything that looks like saved state and returns a clean copy,
 // or throws if it is not usable. Used for both localStorage and imports.
 export function sanitize(input) {
@@ -99,6 +120,7 @@ export function sanitize(input) {
       log: Object.fromEntries(
         Object.entries(h.log ?? {}).filter(([k, v]) => isValidKey(k) && v === true),
       ),
+      ...extras(h),
     }));
   return {
     version: 1,
