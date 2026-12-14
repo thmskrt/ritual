@@ -204,14 +204,16 @@ function renderStatus(snap) {
     const per = span / segs;
     fill = (i) => Math.max(0, Math.min(1, (done - i * per) / per));
   }
-  if (bar.children.length !== segs) {
-    bar.innerHTML = '<i></i>'.repeat(segs);
+  // the first segment is the tier already held, lit from the start
+  if (bar.children.length !== segs + 1) {
+    bar.innerHTML = '<i class="is-tier"></i>' + '<i></i>'.repeat(segs);
     bar.classList.toggle('is-weeks', segs > 16 || (!!next && next.days - cur.days > 16));
   }
-  [...bar.children].forEach((el, i) => {
-    el.style.setProperty('--i', i);
-    el.style.setProperty('--mix', `${Math.round((segs > 1 ? i / (segs - 1) : 1) * 100)}%`);
-    el.style.setProperty('--f', fill(i).toFixed(3));
+  [...bar.children].forEach((el, j) => {
+    const i = j - 1;
+    el.style.setProperty('--i', j);
+    el.style.setProperty('--mix', i < 0 ? '0%' : `${Math.round((segs > 1 ? i / (segs - 1) : 1) * 100)}%`);
+    el.style.setProperty('--f', (i < 0 ? 1 : fill(i)).toFixed(3));
   });
   btn.setAttribute('aria-label', next
     ? `Nächste Stufe ${next.name}, noch ${days(p.remaining)}, ${c.count} von ${next.days} Tagen. Alle Stufen ansehen`
@@ -247,7 +249,7 @@ function createRow(h) {
       <span class="leader" aria-hidden="true"></span>
       <span class="ritual-streak"></span>
     </button>
-    <button class="seal" type="button" data-action="toggle" aria-pressed="false">${RING_SVG}${CHECK_SVG}<span class="seal-step" aria-hidden="true"><b></b><small></small></span></button>
+    <button class="seal" type="button" data-action="toggle" aria-pressed="false">${RING_SVG}${CHECK_SVG}<span class="seal-step" aria-hidden="true"><b></b></span></button>
     <div class="ritual-meta">
       <span class="ritual-tier"></span>
       <span class="ritual-amount" hidden><b></b><span></span></span>
@@ -290,8 +292,11 @@ function updateRow(li, h, s) {
     const unit = h.goal.unit;
     amountMotion(li, h).to(a);
     $('span', amt).textContent = ` / ${withUnit(h.goal.target, unit)}`;
-    $('.seal-step b', li).textContent = `+${num(h.goal.step)}`;
-    $('.seal-step small', li).textContent = unit.length <= 6 ? unit : '';
+    // the step alone, bold, shrunk until it fits inside the ring
+    const stepText = `+${num(h.goal.step)}`;
+    const stepEl = $('.seal-step b', li);
+    stepEl.textContent = stepText;
+    stepEl.style.fontSize = `${Math.max(9, Math.min(15, 33 / (stepText.length * 0.6))).toFixed(1)}px`;
     ringMotion(li).to(Math.min(1, a / h.goal.target));
     seal.setAttribute('aria-label', `${h.name}: ${withUnit(h.goal.step, h.goal.unit)} hinzufügen, heute ${withUnit(a, h.goal.unit)} von ${withUnit(h.goal.target, h.goal.unit)}`);
   }
