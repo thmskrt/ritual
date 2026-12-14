@@ -140,9 +140,11 @@ Prägung, Mechanik und weißes Licht.
   etwas helleren Fläche auf dem schwarzen Grund. „Ritual hinzufügen“ steht in der
   Schrift des Logos, mit einem runden weißen Plus in der Spalte der Siegel; „Alle Stufen“
   ist ein schmaler rechteckiger Rahmen. Die Begrüßung blendet weich ein.
-- **Klang:** weich und warm. Glocken eine Oktave tiefer, mit Filz statt Metall
-  angeschlagen (sanfter Einsatz, kaum Obertöne), gedämpfte Ticks, alles durch einen
-  leichten Tiefpass.
+- **Klang:** leichte Blobs statt Glocken: ein reiner Sinuston, der wie eine Blase in
+  seinen Ton hinaufgleitet und nach einem Atemzug weg ist, kein Rauschen, nichts Spitzes.
+  Jedes Ritual des Tages eine Stufe höher auf einer pentatonischen Leiter; Mengen-Tipps
+  steigen mit dem Füllstand, Rückgängig gleitet nach unten, ein vollzähliger Tag ist eine
+  kleine Kaskade über einem leisen Grundton.
 - **Erledigt:** Ein erledigtes Ritual behält ein weiches Licht vom Siegel her, Name und
   Symbol leuchten leicht, das Siegel selbst glüht in der Farbe der Stufe.
 - **Rituale:** Jedes Ritual liegt auf einem Band in der Farbe der Karte seiner eigenen
