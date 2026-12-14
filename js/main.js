@@ -1,4 +1,4 @@
-import { todayKey, addDays, formatLong, formatShort, memberSince, msUntilMidnight, weekdayIndex, monthShort, monthName, formatCompact } from './dates.js';
+import { todayKey, addDays, formatLong, formatShort, memberSince, msUntilMidnight, weekdayIndex, monthShort, monthName } from './dates.js';
 import { TIERS, tierIndex, tierProgress } from './tiers.js';
 import { habitStreak, cardStreak, canToggle, bestRun, totalDone, habitDoneFn, dayCompleteFn, firstDayOf } from './streak.js';
 import { load, save, blankState, sanitize, clear, newId } from './store.js';
@@ -6,6 +6,7 @@ import { createCard, TEXTURES, rosetteURL, requestMotion } from './card.js';
 import { setOdometer } from './odometer.js';
 import { feedback, configureFeedback } from './sound.js';
 import { Spring, MOTION, springEasing } from './spring.js';
+import { emblemHTML } from './emblem.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const root = document.documentElement;
@@ -48,7 +49,7 @@ function countUp(el, to) {
 // move little; only rare events move much.
 
 // Pressable controls sink under the finger and rise again when released.
-const PRESSABLE = '.seal, .btn, .btn-quiet, .pick, .catchup, .add, .icon-btn, .status, .toggle, .ladder li, .top-date, .week';
+const PRESSABLE = '.seal, .btn, .btn-quiet, .pick, .catchup, .add, .icon-btn, .status, .toggle, .ladder li, .week';
 const pressDepth = (el) => (el.matches('.seal') ? 0.92 : el.matches('.status, .week, .add, .ladder li, .toggle') ? 0.985 : 0.96);
 
 function pressSpring(el) {
@@ -138,9 +139,7 @@ function render() {
   root.style.setProperty('--accent', tier.ink);
   root.style.setProperty('--tint', tier.base[0]);
 
-  $('#today-date').textContent = formatCompact(today);
-  $('#open-calendar').setAttribute('aria-label', `${formatLong(today)}. Bilanz der letzten Tage öffnen`);
-  $('#today-date').dateTime = today;
+  $('#week').setAttribute('aria-label', `${formatLong(today)}. Diese Woche, Bilanz öffnen`);
   $('#greeting').textContent = greeting();
 
   mainCard.update({
@@ -168,7 +167,11 @@ function renderStatus(snap) {
   btn.style.setProperty('--now-ink', cur.ink);
   btn.style.setProperty('--next-ink', to.ink);
   btn.classList.toggle('is-close', !!next && p.remaining <= 3);
-  $('#status-next').textContent = to.name;
+  const nextEl = $('#status-next');
+  if (nextEl.dataset.tier !== String(TIERS.indexOf(to))) {
+    nextEl.dataset.tier = TIERS.indexOf(to);
+    nextEl.innerHTML = `${emblemHTML(TIERS.indexOf(to))}<span>${to.name}</span>`;
+  }
 
   const bar = $('#status-bar');
   let segs;
@@ -255,7 +258,11 @@ function updateRow(li, h, s) {
   seal.setAttribute('aria-pressed', String(s.todayDone));
   seal.setAttribute('aria-label', `${h.name} heute erledigt`);
 
-  $('.ritual-tier', li).textContent = TIERS[s.tier].name;
+  const tierEl = $('.ritual-tier', li);
+  if (tierEl.dataset.tier !== String(s.tier)) {
+    tierEl.dataset.tier = s.tier;
+    tierEl.innerHTML = `${emblemHTML(s.tier)}<span>${TIERS[s.tier].name}</span>`;
+  }
 
   li.querySelectorAll('.notch').forEach((n, i) => {
     const key = addDays(today, i - 6);
@@ -481,6 +488,8 @@ function ceremony(c) {
     const kicker = $('#cer-kicker');
     const object = $('#cer-object');
     const title = $('#cer-title');
+    const emblem = $('#cer-emblem');
+    emblem.innerHTML = emblemHTML(c.to);
     const sub = $('#cer-sub');
     const line = $('#cer-line');
     const ok = $('#cer-ok');
@@ -766,11 +775,11 @@ function renderLadder() {
     li.style.setProperty('--tb', t.base[1]);
     li.style.setProperty('--hink', t.ink);
     li.innerHTML = `
-      <span class="ladder-days"><b></b><small>${t.days === 1 ? 'Tag' : 'Tage'}</small></span>
-      <span class="ladder-body"><span class="ladder-name"></span><span class="ladder-line"></span></span>
+      ${emblemHTML(i, 'ladder-emblem')}
+      <span class="ladder-body"><span class="ladder-name"></span><span class="label ladder-rank"></span><span class="ladder-line"></span></span>
       <span class="label ladder-state"></span>`;
-    li.querySelector('.ladder-days b').textContent = t.days;
     li.querySelector('.ladder-name').textContent = t.name;
+    li.querySelector('.ladder-rank').textContent = `Rang ${i + 1} · ${t.days ? t.label : 'ab Tag 1'}`;
     li.querySelector('.ladder-line').textContent = t.line;
     li.querySelector('.ladder-state').textContent =
       status === 'is-current' ? 'Ihre Stufe' : status === 'is-reached' ? 'Erreicht' : `in ${daysDat(t.days - c.count)}`;
@@ -812,7 +821,6 @@ function openCalendar() {
   renderCalendar();
   openSheet('sheet-calendar');
 }
-$('#open-calendar').addEventListener('click', openCalendar);
 $('#week').addEventListener('click', openCalendar);
 $('#cal-prev').addEventListener('click', () => {
   if (calMonth > firstMonth()) { calMonth = shiftMonth(calMonth, -1); renderCalendar(); feedback.soft(); }
@@ -948,7 +956,8 @@ function renderHabitSheet() {
   TIERS.slice(1).forEach((t) => {
     const li = document.createElement('li');
     const name = document.createElement('span');
-    name.textContent = `${t.name} · ${t.label}`;
+    name.className = 'path-name';
+    name.innerHTML = `${emblemHTML(TIERS.indexOf(t))}<b>${t.name}</b> · ${t.label}`;
     const when = document.createElement('span');
     when.className = 'when';
     if (s.count >= t.days && s.runStart) {
