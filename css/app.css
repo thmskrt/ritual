@@ -141,7 +141,9 @@ ol { padding: 0; list-style: none; }
   flex: none;
   display: inline-block;
   width: 1.9em;
-  height: 1.9em;
+  aspect-ratio: 1.6;
+  border-radius: 0.14em;
+  box-shadow: 0 0.06em 0.2em rgba(0, 0, 0, 0.6);
   background: center / contain no-repeat;
   font-style: normal;
 }
@@ -512,8 +514,8 @@ ol { padding: 0; list-style: none; }
   /* the digits roll in clipped columns, so no halo that would show as boxes */
   text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.5);
   font-family: var(--display);
-  font-size: 10.6cqw;
-  font-weight: 600;
+  font-size: 11.4cqw;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   color: inherit;
@@ -650,7 +652,7 @@ ol { padding: 0; list-style: none; }
   will-change: transform;
 }
 .odo-s > span { display: block; height: 1.12em; text-align: center; }
-.odo-d.lead { opacity: 0.28; transition: opacity var(--d-smooth) var(--ease-smooth); }
+.odo-d.lead { opacity: 0.4; transition: opacity var(--d-smooth) var(--ease-smooth); }
 
 /* ── Note, status, risk ─────────────────────────────────────────────── */
 
@@ -705,7 +707,7 @@ ol { padding: 0; list-style: none; }
   font-size: var(--t0);
   color: var(--text-2);
 }
-.status-left b { font-size: var(--t1); font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
+.status-left b { font-size: var(--t2); font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
 .status-left b.odo { vertical-align: baseline; height: 1.2em; line-height: 1.2em; }
 .status.is-close .status-left { color: var(--next-ink); }
 
@@ -774,7 +776,7 @@ ol { padding: 0; list-style: none; }
 .risk-clock {
   font-family: var(--display);
   font-size: var(--t2);
-  font-weight: 300;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -889,7 +891,7 @@ ol { padding: 0; list-style: none; }
   font-variant-numeric: tabular-nums;
   color: var(--text-2);
 }
-.today-count b { font-size: var(--t2); font-weight: 750; color: var(--text); }
+.today-count b { font-size: var(--t3); font-weight: 800; color: var(--text); }
 
 
 @property --flood {
@@ -1004,15 +1006,15 @@ ol { padding: 0; list-style: none; }
 
 .ritual-streak {
   font-family: var(--display);
-  font-size: var(--t3);
-  font-weight: 750;
+  font-size: calc(var(--t3) * 1.2);
+  font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  color: var(--text-3);
+  color: var(--text);
   transition: color var(--d-smooth) var(--ease-smooth);
 }
-.ritual.is-done .ritual-streak { color: var(--hink); }
+.ritual.is-done .ritual-streak { color: #fff; filter: drop-shadow(0 0 calc(pi * 3px) color-mix(in srgb, var(--hink) 60%, transparent)); }
 .ritual-streak { transform-origin: 100% 85%; }
 .ritual-streak.punch { animation: punch var(--d-smooth) var(--ease-smooth); }
 @keyframes punch {
@@ -1345,7 +1347,7 @@ ol { padding: 0; list-style: none; }
 .ladder { margin: 0 -24px; border-top: 1px solid var(--line); }
 .ladder li {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) auto;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
   gap: 14px;
   align-items: center;
   padding: 16px 24px;
@@ -1355,8 +1357,9 @@ ol { padding: 0; list-style: none; }
   transition: background-color var(--d-quick) var(--ease-quick);
 }
 .ladder li.is-shown { background-color: rgba(255, 255, 255, 0.04); }
-.ladder-emblem { width: 62px; height: 62px; margin: -6px 0; }
-.ladder li.is-locked .ladder-emblem { filter: grayscale(1) brightness(0.8); opacity: 0.5; }
+.ladder-emblem { width: 58px; border-radius: 4px; }
+.ritual-tier .emblem, .status-next .emblem { width: 2.3em; }
+.ladder li.is-locked .ladder-emblem { opacity: 0.5; }
 .ladder-body { display: grid; gap: 3px; min-width: 0; }
 .ladder-rank { font-size: 9.5px; color: var(--text-3); }
 .ladder-name {
@@ -1453,8 +1456,8 @@ ol { padding: 0; list-style: none; }
 .hd-path li .when { font-size: 13px; color: var(--text-3); }
 .path-name { display: inline-flex; align-items: center; gap: 8px; }
 .path-name b { font-weight: 700; }
-.path-name .emblem { width: 26px; height: 26px; }
-.hd-path li:not(.is-reached) .emblem { filter: grayscale(1); opacity: 0.45; }
+.path-name .emblem { width: 30px; border-radius: 2px; }
+.hd-path li:not(.is-reached) .emblem { opacity: 0.45; }
 .hd-path li.is-reached .when { color: var(--hink); }
 .hd-path li.is-next .when { color: var(--text-2); }
 
@@ -1630,14 +1633,6 @@ ol { padding: 0; list-style: none; }
 @keyframes fill-step { to { transform: none; } }
 
 .ceremony-kicker { color: var(--cer-ink, var(--accent)); }
-
-.ceremony-emblem { margin: 6px 0 -6px; }
-.ceremony-emblem .emblem { display: block; width: 96px; height: 96px; filter: drop-shadow(0 0 calc(pi * 6px) color-mix(in srgb, var(--cer-ink) 45%, transparent)); }
-.ceremony.is-on .ceremony-emblem { animation: emblem-in var(--d-settle) var(--ease-settle) both 2.45s; }
-@keyframes emblem-in {
-  from { opacity: 0; scale: 0.3; rotate: -14deg; }
-  to { opacity: 1; scale: 1; rotate: 0deg; }
-}
 
 .ceremony-title {
   font-family: var(--wide);

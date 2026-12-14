@@ -82,7 +82,7 @@ js/main.js          Ansicht, Interaktion, Zeremonien
 js/card.js          Karte: Guilloche-Rosette, Metall, Vorder- und Rückseite, Bewegung
 js/streak.js        Serienlogik inkl. Nachtragen
 js/tiers.js         Stufen, Farbpalette und Kartenmaterialien
-js/emblem.js        Rangabzeichen je Stufe (SVG)
+js/emblem.js        Rangzeichen je Stufe: Karte im Kleinen (SVG)
 js/dates.js         Kalendertage ohne Sommerzeit-Fehler
 js/sound.js         Klang (WebAudio, synthetisiert) und Haptik
 js/store.js         Speichern, Import, Export
@@ -122,9 +122,10 @@ Prägung, Mechanik und weißes Licht.
   Wochen), die von der Farbe der eigenen Karte in die der nächsten übergeht.
 - **Rituale:** Jedes Ritual liegt auf einem Band in der Farbe der Karte seiner eigenen
   Stufe, das nach rechts ausläuft; Haarlinien trennen die Rituale.
-- **Rangabzeichen:** Jede Stufe hat ein Abzeichen: ein geschliffener Edelstein in ihrer
-  Farbe, der mit jedem Rang mehr Fassung bekommt (Rahmen, Flügel, Band, Krone). Es steht
-  neben der nächsten Stufe, an jedem Ritual, in der Statusleiter und im Aufstieg.
+- **Rangzeichen:** Jede Stufe zeigt sich wie bei einer Kreditkarte als die Karte selbst,
+  im Kleinen: Lack in ihrer Farbe, Chip in ihrem Metall, ein Medaillon mit einem Ring je
+  Rang, ab Platin ein feiner Rahmen. Es steht neben der nächsten Stufe, an jedem Ritual,
+  in der Statusleiter und auf der Seite eines Rituals.
 - **Statusstufen:** Oben die eigene Karte, darunter jede Stufe als Band in ihrer Farbe
   mit Abzeichen, Rang, Name und Stand. Ein Tipp auf eine Stufe zeigt deren Karte.
 - **Spannung:** Ist gestern noch offen, steht unter der Karte „Gestern offen“ in Kupfer
