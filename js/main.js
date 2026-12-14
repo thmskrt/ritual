@@ -1175,7 +1175,7 @@ function renderLadder() {
   });
   show(c.tier);
   const hint = $('#sheet-status .sheet-hint');
-  hint.innerHTML = `Ihre Karte zählt Tage, an denen Sie <em>alle</em> Rituale erfüllt haben. Jedes Ritual sammelt zusätzlich eigene Stufen. Ihre Bestmarke: <em>${days(best)}</em>.`;
+  hint.innerHTML = `Ihre Karte zählt Tage, an denen Sie <em>mindestens 5</em> Rituale erfüllt haben (bei weniger Ritualen: alle). Jedes Ritual sammelt zusätzlich eigene Stufen. Ihre Bestmarke: <em>${days(best)}</em>.`;
 }
 
 // calendar: how the last days went, one ring per day

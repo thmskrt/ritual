@@ -107,14 +107,16 @@ export function firstDayOf(habits) {
   return first;
 }
 
+export const DAY_MIN = 5;
+
 export const dayCompleteFn = (habits) => (key) => {
-  let active = 0;
+  let active = 0, done = 0;
   for (const h of habits) {
     if (h.createdAt > key) continue;
     active++;
-    if (h.log[key] !== true) return false;
+    if (h.log[key] === true) done++;
   }
-  return active > 0;
+  return active > 0 && done >= Math.min(DAY_MIN, active);
 };
 
 export function cardStreak(habits, today) {
