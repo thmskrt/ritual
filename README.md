@@ -46,7 +46,7 @@ Stufe Ihrer Karte: Farbe wird verdient.
 ## Streak zurücksetzen
 
 In den Einstellungen setzt „Streak zurücksetzen“ (zweimal tippen) die Tage in Folge auf der
-Karte auf null. Ab dem Tag zählt die Streak neu; Rituale und erledigte Tage bleiben erhalten.
+Karte und bei allen Ritualen auf null und löscht alle erledigten Tage. Die Rituale selbst bleiben.
 
 ## Mehrere Personen
 
