@@ -43,6 +43,11 @@ Stufe Ihrer Karte: Farbe wird verdient.
 - Jede Aufwertung wird einmal gefeiert. Bricht eine Serie, gibt es die Zeremonie beim
   erneuten Erreichen wieder.
 
+## Streak zurücksetzen
+
+In den Einstellungen setzt „Streak zurücksetzen“ (zweimal tippen) die Tage in Folge auf der
+Karte auf null. Ab dem Tag zählt die Streak neu; Rituale und erledigte Tage bleiben erhalten.
+
 ## Mehrere Personen
 
 Jeder, der den Link öffnet, bekommt seinen eigenen Tracker. Die Daten liegen im Browser

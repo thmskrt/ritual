@@ -172,3 +172,11 @@ test('a held streak at 6 days cannot reach the 7-day tier through a gap', () => 
   h.log[addDays(T, -1)] = true;
   assert.equal(tierIndex(habitStreak(h, T).count), 1);
 });
+
+test('a streak reset counts only from the reset day on', () => {
+  const a = habit(addDays(T, -10), range(-10, 0));
+  assert.equal(cardStreak([a], T, T).count, 1);
+  assert.equal(cardStreak([a], T, addDays(T, -2)).count, 3);
+  delete a.log[T];
+  assert.equal(cardStreak([a], T, T).count, 0);
+});
