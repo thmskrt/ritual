@@ -121,7 +121,7 @@ function snapshot() {
   const card = cardStreak(state.habits, today, state.profile.streakFrom);
   const habits = {};
   for (const h of state.habits) {
-    const s = habitStreak(h, today);
+    const s = habitStreak(h, today, state.profile.streakFrom);
     habits[h.id] = { ...s, tier: tierIndex(s.count) };
   }
   return { card: { ...card, tier: tierIndex(card.count) }, habits };
@@ -1281,7 +1281,7 @@ function renderHabitSheet() {
   const h = state.habits.find((x) => x.id === openHabitId);
   const body = $('#habit-body');
   if (!h) return;
-  const s = habitStreak(h, today);
+  const s = habitStreak(h, today, state.profile.streakFrom);
   const tier = tierIndex(s.count);
   const isDone = habitDoneFn(h);
   const best = bestRun(isDone, today, h.createdAt);
