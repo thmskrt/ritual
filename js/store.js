@@ -128,6 +128,7 @@ export function sanitize(input) {
     profile: {
       name: typeof input.profile?.name === 'string' ? input.profile.name.slice(0, 32) : '',
       since,
+      ...(isValidKey(input.profile?.streakFrom) ? { streakFrom: input.profile.streakFrom } : {}),
     },
     settings: {
       sound: input.settings?.sound !== false,

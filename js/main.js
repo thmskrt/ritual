@@ -118,7 +118,7 @@ function greeting() {
 // ── State ─────────────────────────────────────────────────────────────────
 
 function snapshot() {
-  const card = cardStreak(state.habits, today);
+  const card = cardStreak(state.habits, today, state.profile.streakFrom);
   const habits = {};
   for (const h of state.habits) {
     const s = habitStreak(h, today);
@@ -1429,6 +1429,7 @@ $('#open-settings').addEventListener('click', () => {
   $('#set-sound').checked = state.settings.sound;
   $('#set-haptics').checked = state.settings.haptics;
   $('#data-msg').textContent = '';
+  $('#streak-msg').textContent = '';
   openSheet('sheet-settings');
 });
 
@@ -1482,6 +1483,29 @@ $('#import-file').addEventListener('change', async (e) => {
 });
 
 let resetArmed = 0;
+// streak reset: the card starts counting again from today; logs stay
+let streakArmed = 0;
+$('#reset-streak').addEventListener('click', (e) => {
+  const btn = e.currentTarget;
+  if (!streakArmed) {
+    btn.textContent = 'Wirklich zurücksetzen? Erneut tippen.';
+    streakArmed = setTimeout(() => {
+      streakArmed = 0;
+      btn.textContent = 'Streak zurücksetzen';
+    }, 4000);
+    return;
+  }
+  clearTimeout(streakArmed);
+  streakArmed = 0;
+  btn.textContent = 'Streak zurücksetzen';
+  state.profile.streakFrom = today;
+  reconcile();
+  persist();
+  render();
+  feedback.uncheck();
+  $('#streak-msg').textContent = 'Zurückgesetzt. Ab heute zählt Ihre Streak neu.';
+});
+
 $('#reset').addEventListener('click', (e) => {
   const btn = e.currentTarget;
   if (!resetArmed) {

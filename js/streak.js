@@ -119,6 +119,9 @@ export const dayCompleteFn = (habits) => (key) => {
   return active > 0 && done >= Math.min(DAY_MIN, active);
 };
 
-export function cardStreak(habits, today) {
-  return streakState(dayCompleteFn(habits), today, firstDayOf(habits));
+// `from` is the day the person reset their streak: nothing before it counts.
+export function cardStreak(habits, today, from = null) {
+  let first = firstDayOf(habits);
+  if (first && from && from > first) first = from;
+  return streakState(dayCompleteFn(habits), today, first);
 }
