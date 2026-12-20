@@ -1499,11 +1499,15 @@ $('#reset-streak').addEventListener('click', (e) => {
   streakArmed = 0;
   btn.textContent = 'Streak zurücksetzen';
   state.profile.streakFrom = today;
+  for (const h of state.habits) {
+    h.log = {};
+    if (h.amount) h.amount = {};
+  }
   reconcile();
   persist();
   render();
   feedback.uncheck();
-  $('#streak-msg').textContent = 'Zurückgesetzt. Ab heute zählt Ihre Streak neu.';
+  $('#streak-msg').textContent = 'Zurückgesetzt. Alle Streaks und erledigten Tage sind gelöscht.';
 });
 
 $('#reset').addEventListener('click', (e) => {
