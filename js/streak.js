@@ -86,8 +86,8 @@ export function totalDone(isDone, today, firstDay) {
 
 export const habitDoneFn = (habit) => (key) => key >= habit.createdAt && habit.log[key] === true;
 
-export function habitStreak(habit, today) {
-  return streakState(habitDoneFn(habit), today, habit.createdAt);
+export function habitStreak(habit, today, from = null) {
+  return streakState(habitDoneFn(habit), today, from && from > habit.createdAt ? from : habit.createdAt);
 }
 
 // Days that may still be toggled for a habit: today and, as a grace day,
