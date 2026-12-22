@@ -186,10 +186,12 @@ function renderStatus(snap) {
   btn.style.setProperty('--now-ink', cur.ink);
   btn.style.setProperty('--next-ink', to.ink);
   btn.classList.toggle('is-close', !!next && p.remaining <= 3);
+  $('#status-left').hidden = !next;
   const nextEl = $('#status-next');
   if (nextEl.dataset.tier !== String(TIERS.indexOf(to))) {
     nextEl.dataset.tier = TIERS.indexOf(to);
-    nextEl.innerHTML = `${emblemHTML(TIERS.indexOf(to))}<span>${to.name}</span>`;
+    nextEl.innerHTML = emblemHTML(TIERS.indexOf(to));
+    $('#status-name').textContent = to.name;
   }
 
   const bar = $('#status-bar');
@@ -197,14 +199,15 @@ function renderStatus(snap) {
   let fill;
   if (!next) {
     $('#status-left').textContent = '';
-    $('#status-unit').textContent = 'Höchste Stufe';
+    $('#status-unit').textContent = 'Höchste Stufe:';
     segs = 12;
     fill = () => 1;
   } else {
+    // reads as one sentence: "5 Tage bis Turmalin"
+    const todayWill = p.remaining === 1 && !c.todayDone && !c.yesterdayOpen && state.habits.length > 0;
+    $('#status-left').hidden = todayWill;
     setOdometer($('#status-left'), p.remaining, 1);
-    let unit = p.remaining === 1 ? 'Tag' : 'Tage';
-    if (p.remaining === 1 && !c.todayDone && !c.yesterdayOpen && state.habits.length) unit = 'Tag, heute erreichbar';
-    $('#status-unit').textContent = unit;
+    $('#status-unit').textContent = todayWill ? 'Noch heute:' : p.remaining === 1 ? 'Tag bis' : 'Tage bis';
     const span = next.days - cur.days;
     const done = c.count - cur.days;
     segs = span <= 16 ? span : Math.ceil(span / 7);
@@ -249,24 +252,26 @@ function createRow(h) {
   const li = document.createElement('li');
   li.className = 'ritual';
   li.dataset.id = h.id;
+  // left: what is due today. Right: the run and the rank it has earned.
+  // The first button lies under all of it, so the whole row opens the ritual.
   li.innerHTML = `
-    <button class="ritual-main" type="button" data-action="open">
-      <span class="ritual-icon" aria-hidden="true"></span>
+    <button class="ritual-main" type="button" data-action="open"></button>
+    <span class="ritual-icon" aria-hidden="true"></span>
+    <div class="ritual-line" aria-hidden="true">
       <span class="ritual-name"></span>
-      <span class="leader" aria-hidden="true"></span>
       <span class="ritual-streak"></span>
-    </button>
-    <button class="seal" type="button" data-action="toggle" aria-pressed="false">${RING_SVG}${CHECK_SVG}<span class="seal-step" aria-hidden="true"><b></b></span></button>
-    <div class="ritual-meta">
-      <span class="ritual-tier"></span>
-      <span class="ritual-amount" hidden><b></b><span></span></span>
-      <span class="notches" aria-hidden="true">${'<i class="notch"></i>'.repeat(7)}</span>
     </div>
+    <div class="ritual-line ritual-sub" aria-hidden="true">
+      <span class="notches">${'<i class="notch"></i>'.repeat(7)}</span>
+      <span class="ritual-amount" hidden><b></b><span class="of"></span><span class="unit"></span></span>
+      <span class="ritual-tier"></span>
+    </div>
+    <button class="seal" type="button" data-action="toggle" aria-pressed="false">${RING_SVG}${CHECK_SVG}<span class="seal-step" aria-hidden="true"><b></b></span></button>
     <button class="catchup" type="button" data-action="catchup" hidden></button>`;
   return li;
 }
 
-function updateRow(li, h, s) {
+function updateRow(li, h, s, cardAtRisk) {
   const yesterday = addDays(today, -1);
   const t = TIERS[s.tier];
   li.style.setProperty('--hink', t.ink);
@@ -276,7 +281,7 @@ function updateRow(li, h, s) {
   li.classList.toggle('is-done', s.todayDone);
 
   $('.ritual-name', li).textContent = h.name;
-  $('.ritual-main', li).setAttribute('aria-label', `${h.name}: ${days(s.count)} in Folge, Details öffnen`);
+  $('.ritual-main', li).setAttribute('aria-label', `${h.name}: ${days(s.count)} in Folge, ${t.name}. Details öffnen`);
   setOdometer($('.ritual-streak', li), s.count, 1);
 
   const icon = habitIcon(h);
@@ -298,9 +303,13 @@ function updateRow(li, h, s) {
     const a = h.amount[today] ?? 0;
     const unit = h.goal.unit;
     amountMotion(li, h).to(a);
-    $('span', amt).textContent = ` / ${withUnit(h.goal.target, unit)}`;
+    // figures from 1.000 up are set smaller, so target and unit keep their room
+    amt.classList.toggle('is-long', h.goal.target >= 1000);
+    $('.of', amt).textContent = `/ ${num(h.goal.target)}`;
+    // "Schritte 4.000 / 10.000 Schritte" says it twice
+    $('.unit', amt).textContent = unit.toLowerCase() === h.name.trim().toLowerCase() ? '' : unit;
     // the step alone, bold, shrunk until it fits inside the ring
-    const stepText = `+${num(h.goal.step)}`;
+    const stepText = `+${num(h.goal.step).replaceAll('.', '')}`;
     const stepEl = $('.seal-step b', li);
     stepEl.textContent = stepText;
     stepEl.style.fontSize = `${Math.max(9, Math.min(15, 33 / (stepText.length * 0.6))).toFixed(1)}px`;
@@ -311,7 +320,7 @@ function updateRow(li, h, s) {
   const tierEl = $('.ritual-tier', li);
   if (tierEl.dataset.tier !== String(s.tier)) {
     tierEl.dataset.tier = s.tier;
-    tierEl.innerHTML = `${emblemHTML(s.tier)}<span>${TIERS[s.tier].name}</span>`;
+    tierEl.textContent = t.name;
   }
 
   li.querySelectorAll('.notch').forEach((n, i) => {
@@ -329,7 +338,8 @@ function updateRow(li, h, s) {
   cu.hidden = !canCatch;
   if (canCatch) {
     cu.classList.toggle('is-risk', s.atRisk);
-    cu.innerHTML = 'Gestern nachtragen <small>noch <span data-clock></span></small>';
+    // the card's own countdown is enough; without one the row carries it
+    cu.innerHTML = cardAtRisk ? 'Gestern nachtragen' : 'Gestern nachtragen <small>noch <span data-clock></span></small>';
     cu.setAttribute('aria-label', `${h.name}: gestern als erledigt nachtragen`);
   }
 }
@@ -343,7 +353,7 @@ function renderList(snap) {
     rows.delete(h.id);
     if (list.children[i] !== li) list.insertBefore(li, list.children[i] ?? null);
     li.style.setProperty('--i', i);
-    updateRow(li, h, snap.habits[h.id]);
+    updateRow(li, h, snap.habits[h.id], snap.card.atRisk);
   });
   rows.forEach((li) => li.remove());
 
@@ -486,6 +496,7 @@ function change(id, key, mutate) {
   const cardRescued = key === yesterday && before.card.atRisk && !after.card.atRisk;
   const habitRescued = key === yesterday && before.habits[id].atRisk && !after.habits[id].atRisk;
   const dayDone = !before.card.todayDone && after.card.todayDone;
+  const allDone = key === today && due.every((x) => x.log[key] === true);
 
   if (queue.length) {
     setTimeout(() => runCeremonies(queue), reduceMotion.matches ? 0 : 650);
@@ -495,15 +506,17 @@ function change(id, key, mutate) {
       mainCard.impulse({ y: -90, lift: 0.05 });
       announce('Serie gerettet', days(after.card.count), `Serie gerettet. ${days(after.card.count)}.`);
     }, 260);
-  } else if (dayDone) {
-    // the day is complete: the card rises a little towards you, tips its
-    // face to the light and settles back
+  } else if (dayDone || allDone) {
+    // the day counts: the card rises a little towards you, tips its face to
+    // the light and settles back. Once every ritual is done, the screen
+    // glows as well.
     setTimeout(() => {
+      const word = allDone ? 'Vollzählig' : 'Tag zählt';
       mainCard.impulse({ y: -120, rx: 36, lift: 0.07 });
-      pulseScreen(TIERS[after.card.tier].ink);
+      if (allDone) pulseScreen(TIERS[after.card.tier].ink);
       feedback.dayComplete();
-      if (after.card.atRisk) announce('Heute vollzählig', 'Gestern offen', 'Heute vollzählig. Gestern fehlt noch.');
-      else announce('Vollzählig', `Tag ${after.card.count}`, `Vollzählig. Tag ${after.card.count}.`);
+      if (after.card.atRisk) announce(word, 'Gestern offen', `${word}. Gestern fehlt noch.`);
+      else announce(word, `Tag ${after.card.count}`, `${word}. Tag ${after.card.count}.`);
     }, 160);
   } else {
     // each check lifts the card by a breath
@@ -518,8 +531,7 @@ function change(id, key, mutate) {
 }
 
 // A check: the seal is pressed home, the row takes on the tier's colour for
-// a moment, the dotted leader draws through to a solid line and the streak
-// turns over.
+// a moment and the streak turns over.
 function fire(li, isToday) {
   const origin = isToday ? $('.seal', li) : $('.catchup', li);
   if (origin && !reduceMotion.matches) {

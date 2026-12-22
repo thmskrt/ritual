@@ -60,6 +60,18 @@
   --a1: 0.3183;  /* 1/π  */
   --a2: 0.1013;  /* 1/π² */
   --a3: 0.0323;  /* 1/π³ */
+
+  /* The dashboard. Everything readable starts on one axis (--axis) and ends
+     on its mirror image. Panels are flat; their corners run concentric with
+     the card inside. Capitals are tracked by 1/2π em, small ones by 1/π². */
+  --panel: #121214;
+  --gutter: 10px;
+  --pad: 18px;
+  --inset: 10px;
+  --axis: calc(var(--gutter) + var(--pad));
+  --r-panel: calc(pi * 7px);
+  --track: calc(1em / (2 * pi));
+  --track-s: 0.1013em;
   /* type climbs in steps of √(π/2) from 13 px */
   --t0: 13px;
   --t1: 16.29px;
@@ -188,7 +200,7 @@ ol { padding: 0; list-style: none; }
   max-width: 1120px;
   height: calc(60px + env(safe-area-inset-top));
   margin: 0 auto;
-  padding: max(14px, env(safe-area-inset-top)) 20px 0;
+  padding: max(14px, env(safe-area-inset-top)) var(--axis) 0;
   background: rgba(0, 0, 0, 0);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0);
   transition: background-color var(--d-quick) var(--ease-quick), box-shadow var(--d-quick) var(--ease-quick);
@@ -207,7 +219,7 @@ ol { padding: 0; list-style: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 20px;
+  padding: 0 var(--axis);
   background: var(--bg);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 45%, transparent);
   color: var(--accent);
@@ -218,7 +230,7 @@ ol { padding: 0; list-style: none; }
 .top-flash b {
   font-family: var(--display);
   font-size: 24px;
-  font-weight: 300;
+  font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -234,7 +246,8 @@ ol { padding: 0; list-style: none; }
 @media (max-width: 380px) {
   .wordmark { font-size: 17px; letter-spacing: 0.28em; }
 }
-.top .icon-btn { margin-left: auto; }
+.top .icon-btn { margin-left: auto; margin-right: -10px; }
+.top .icon-btn svg { stroke-width: 1.7; }
 
 .icon-btn {
   display: grid;
@@ -263,41 +276,39 @@ ol { padding: 0; list-style: none; }
 .layout {
   max-width: 560px;
   margin: 0 auto;
-  padding: 20px 10px calc(48px + env(safe-area-inset-bottom));
+  padding: 14px var(--gutter) calc(48px + env(safe-area-inset-bottom));
 }
 
 /* Two sections on the black page: the card with its rank, and the day
-   below. Each a slightly lighter panel, lit along its top edge. */
+   below. Flat panels, a step lighter than the page. */
 .stage,
 .today {
-  padding: 18px 18px 20px;
-  border-radius: var(--r3);
-  background: linear-gradient(180deg, #121215 0%, #0b0b0d 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 calc(pi * 6px) calc(pi * 12px) rgba(0, 0, 0, 0.5);
+  border-radius: var(--r-panel);
+  background: var(--panel);
 }
-.stage { margin-top: 18px; }
-.stage > .card-wrap { margin-top: 0; }
-.today { margin-top: 12px; overflow: hidden; }
-.greeting { padding: 0 8px; }
+.stage { margin-top: 16px; padding: var(--inset) var(--pad) 20px; }
+.stage > .card-wrap { margin: 0 calc(var(--inset) - var(--pad)); }
+.today { margin-top: var(--gutter); padding: 20px var(--pad) 0; overflow: hidden; }
+.greeting { padding: 0 var(--pad); }
 
 @media (min-width: 960px) {
-  .top { padding-left: 48px; padding-right: 48px; }
+  :root {
+    --gutter: 48px;
+    --pad: 26px;
+    --inset: 14px;
+    --r-panel: calc(pi * 9px);
+  }
   .layout {
     display: grid;
-    grid-template-columns: minmax(0, 470px) minmax(0, 1fr);
-    column-gap: 88px;
+    grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+    column-gap: 14px;
     align-items: start;
     max-width: 1120px;
-    padding: 24px 48px 80px;
+    padding: 20px var(--gutter) 80px;
   }
-  .greeting { grid-column: 1 / -1; padding: 0; }
-  .stage {
-    position: sticky;
-    top: 92px;
-  }
-  .stage, .today { padding: 24px 24px 26px; }
-  /* level with the card beside it */
-  .today { margin-top: 18px; }
+  .greeting { grid-column: 1 / -1; }
+  .stage { position: sticky; top: 80px; padding-bottom: 28px; }
+  .today { margin-top: 16px; padding-top: 28px; }
 }
 
 /* ── Greeting ─────────────────────────────────────────────────────────── */
@@ -309,9 +320,9 @@ ol { padding: 0; list-style: none; }
 .greeting {
   font-family: var(--wide);
   font-stretch: 125%;
-  font-size: var(--t2);
-  line-height: 1.2;
-  font-weight: 620;
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 560;
   letter-spacing: 0;
   text-wrap: balance;
 }
@@ -387,10 +398,10 @@ ol { padding: 0; list-style: none; }
   background:
     linear-gradient(166deg,
       #2c2d31 0%,
-      #55575b 22%,
-      #8e9094 36%,
-      #c9cacd 44%,
-      #e6e7e9 47.6%,
+      #4b4d51 22%,
+      #73757a 36%,
+      #989a9f 44%,
+      #b3b5ba 47.6%,
       #2b2c2f 48%,
       #18181b 53%,
       #232427 62%,
@@ -485,11 +496,8 @@ ol { padding: 0; list-style: none; }
   padding: 6.6cqw 7.4cqw 6.4cqw;
   /* printed onto the mirror: crisp, with a hard dark edge so it reads over
      the bright parts of the reflection as well as the dark */
-  color: color-mix(in oklab, var(--ink), white 28%);
-  text-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.6),
-    0 0 1px rgba(0, 0, 0, 0.8),
-    0 0 3px rgba(0, 0, 0, 0.35);
+  color: color-mix(in oklab, var(--ink), white 46%);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
 }
 
 .card-brand {
@@ -503,14 +511,14 @@ ol { padding: 0; list-style: none; }
 
 .card-tier {
   justify-self: end;
-  font-size: 2.35cqw;
-  font-weight: 560;
+  align-self: baseline;
+  font-size: 2.7cqw;
+  font-weight: 640;
   font-family: var(--wide);
   font-stretch: 125%;
-  letter-spacing: 0.32em;
-  margin-right: -0.32em;
+  letter-spacing: 0.22em;
+  margin-right: -0.22em;
   text-transform: uppercase;
-  opacity: 0.92;
 }
 
 .card-chip-slot {
@@ -541,15 +549,15 @@ ol { padding: 0; list-style: none; }
 }
 
 .card-num-label {
-  font-size: 1.75cqw;
-  font-weight: 560;
+  font-size: 2.2cqw;
+  font-weight: 620;
   font-family: var(--wide);
-  font-stretch: 125%;
-  letter-spacing: 0.26em;
-  line-height: 1.35;
+  font-stretch: 118%;
+  letter-spacing: var(--track);
+  line-height: 1.3;
   text-transform: uppercase;
-  padding-bottom: 1.1cqw;
-  opacity: 0.8;
+  padding-bottom: 1.5cqw;
+  opacity: 0.86;
 }
 
 .card-name {
@@ -579,10 +587,11 @@ ol { padding: 0; list-style: none; }
   letter-spacing: 0.14em;
 }
 .card-since small {
-  font-size: 1.55cqw;
-  letter-spacing: 0.24em;
+  font-size: 2.05cqw;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  opacity: 0.75;
+  opacity: 0.82;
   font-family: var(--wide);
   font-stretch: 125%;
 }
@@ -685,15 +694,14 @@ ol { padding: 0; list-style: none; }
   white-space: nowrap;
 }
 
-/* The way to the next card, in one line and a bar: the next card's colour
-   and name, the days left, and a bar of days that shades from the colour of
-   the card you hold into the next one. */
+/* The way to the next card: the card itself, a sentence, and a bar of days
+   that shades from the colour of the card you hold into the next one. */
 .status {
   display: grid;
-  gap: 10px;
+  gap: 14px;
   width: 100%;
-  margin-top: var(--u2);
-  padding: 4px 0;
+  margin-top: 18px;
+  padding: 0;
   border: 0;
   background: none;
   text-align: left;
@@ -702,33 +710,38 @@ ol { padding: 0; list-style: none; }
 .status-row {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   min-width: 0;
 }
-.status-next {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--wide);
-  font-stretch: 125%;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--next-ink, var(--text));
-  white-space: nowrap;
-}
+.status-next { display: flex; }
+.status-next .emblem { width: 30px; border-radius: 2.5px; }
 .status-left {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--t0);
+  font-size: 14px;
+  line-height: 28px;
   color: var(--text-2);
 }
-.status-left b { font-size: var(--t2); font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
-.status-left b.odo { vertical-align: baseline; height: 1.2em; line-height: 1.2em; }
-.status.is-close .status-left { color: var(--next-ink); }
+.status-left b {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.status-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--wide);
+  font-stretch: 125%;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--next-ink, var(--text));
+}
 
 .status-more {
   display: inline-flex;
@@ -737,15 +750,15 @@ ol { padding: 0; list-style: none; }
   flex: none;
   margin-left: auto;
   height: 28px;
-  padding: 0 5px 0 9px;
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  border-radius: 3px;
+  padding: 0 4px 0 9px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--r1);
   background: none;
   font-family: var(--wide);
   font-stretch: 112%;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text);
   white-space: nowrap;
@@ -797,10 +810,10 @@ ol { padding: 0; list-style: none; }
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 8px 16px;
-  margin-top: var(--u2);
+  gap: 6px 16px;
+  margin-top: 22px;
 }
-.risk-title { color: var(--copper); }
+.risk-title { font-size: 12px; font-weight: 800; letter-spacing: var(--track); color: var(--copper); }
 .risk-clock {
   font-family: var(--display);
   font-size: var(--t2);
@@ -864,8 +877,7 @@ ol { padding: 0; list-style: none; }
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 30%, #fff, #d6d7da);
-  box-shadow: 0 0 calc(pi * 4px) rgba(255, 255, 255, 0.28);
+  background: var(--text);
   opacity: 0;
   scale: 0.6;
   transition: opacity var(--d-smooth) var(--ease-smooth), scale var(--d-soft) var(--ease-soft);
@@ -877,6 +889,8 @@ ol { padding: 0; list-style: none; }
 .day.is-full::after { opacity: 1; scale: 1; }
 .day b { font-weight: 650; }
 .day.is-full b { font-weight: 800; }
+/* only today's disc gives light */
+.day.is-full.is-today::after { box-shadow: 0 0 calc(pi * 4px) rgba(255, 255, 255, 0.34); }
 .day.is-today::before { background: conic-gradient(#fff calc(var(--p, 0) * 1turn), rgba(255, 255, 255, 0.32) 0); }
 .day.is-future,
 .day.is-void { color: var(--text-3); opacity: var(--a1); }
@@ -884,28 +898,41 @@ ol { padding: 0; list-style: none; }
 .day.is-void::before { display: none; }
 .day.is-miss { color: var(--text-3); }
 
-/* the week: seven rings under "Heute"; a kept day's ring glows */
+/* the week: seven rings under "Heute" */
 .week {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
+  display: flex;
+  justify-content: space-between;
+  /* the outer rings stand on the axis */
   width: 100%;
-  margin: 18px 0 var(--u2);
+  margin: 18px 0 20px;
   padding: 0;
   border: 0;
   background: none;
   text-align: center;
 }
-.wk { display: grid; justify-items: center; gap: 8px; }
+.wk { display: grid; justify-items: center; gap: 7px; width: 36px; }
 .wk small {
   font-size: 11px;
+  line-height: 1.2;
   font-weight: 600;
-  letter-spacing: 0.04em;
   color: var(--text-3);
 }
 .wk.is-today small { color: var(--text); }
-.wk .day::before { filter: drop-shadow(0 0 calc(var(--p, 0) * 5px) rgba(255, 255, 255, calc(var(--p, 0) * 0.55))); }
+.wk .day { width: 36px; }
+.wk .day.is-future { opacity: 1; color: #5b5853; }
 
+/* the panel's heading and its last line share one voice */
+.today-title,
+.add {
+  font-family: var(--wide);
+  font-stretch: 125%;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--text);
+}
 .today-head {
   display: flex;
   justify-content: space-between;
@@ -913,13 +940,20 @@ ol { padding: 0; list-style: none; }
 }
 .today-count {
   display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
+  align-items: baseline;
+  gap: 5px;
   font-size: 14px;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--text-2);
 }
-.today-count b { font-size: var(--t3); font-weight: 800; color: var(--text); }
+.today-count b {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
 
 
 @property --flood {
@@ -928,30 +962,31 @@ ol { padding: 0; list-style: none; }
   initial-value: 0%;
 }
 
-/* Each ritual is a band in the colour of its own tier's card, fading out to
-   the right, divided from the next by a hairline. */
+/* Each ritual is a band in the colour of its own tier's card: a flat field,
+   divided from the next by a hairline. Every band has the same height. On
+   the left what is due today, on the right the run and the rank it earned. */
 .rituals {
-  margin: 14px -18px 0;
+  margin: 0 calc(var(--pad) * -1);
   border-top: 1px solid var(--line);
 }
+.rituals:empty { display: none; }
 .ritual {
   --hink: var(--text-3);
   --ta: #202124;
   --tb: #131416;
+  --band: color-mix(in oklab, var(--ta) 58%, var(--panel));
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 24px minmax(0, 1fr) 44px;
   column-gap: 14px;
-  padding: 12px 18px 11px;
+  row-gap: 4px;
+  align-items: center;
+  padding: 12px var(--pad);
   border-bottom: 1px solid var(--line);
-  /* the tier's lacquer, strongest at the left, fading out into the page */
-  background: linear-gradient(90deg, var(--ta) 0%, color-mix(in srgb, var(--tb) 70%, transparent) 55%, transparent 100%);
-}
-@media (min-width: 960px) {
-  .rituals { margin: 14px -24px 0; }
-  .ritual { padding-left: 24px; padding-right: 24px; }
+  background-color: var(--band);
+  transition: background-color var(--d-slow) var(--ease-slow);
 }
 
 .ritual::before {
@@ -966,21 +1001,25 @@ ol { padding: 0; list-style: none; }
     transparent var(--flood));
   opacity: 0;
 }
-/* a kept ritual keeps a soft light from its seal, and its name a faint glow */
+/* A kept ritual is lit: its band rises a step, and light falls from the seal
+   across it. Nothing that is still open glows. */
 .ritual::after {
   content: '';
   position: absolute;
-  inset: 0;
   z-index: -1;
+  /* centred on the seal, also where a row grows for "nachtragen" */
+  right: calc(var(--pad) + 22px);
+  top: 40px;
+  width: calc(pi * 80px);
+  aspect-ratio: 1;
+  translate: 50% -50%;
   pointer-events: none;
-  background: radial-gradient(ellipse 55% 140% at 100% 50%, color-mix(in srgb, var(--hink) 15%, transparent), transparent 72%);
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--hink) 26%, transparent), color-mix(in srgb, var(--hink) 8%, transparent) 45%, transparent);
   opacity: 0;
   transition: opacity var(--d-slow) var(--ease-slow);
 }
+.ritual.is-done { background-color: color-mix(in oklab, var(--hink) 2%, var(--ta)); }
 .ritual.is-done::after { opacity: 1; }
-.ritual-name, .ritual-icon { transition: text-shadow var(--d-slow) var(--ease-slow), filter var(--d-slow) var(--ease-slow); }
-.ritual.is-done .ritual-name { text-shadow: 0 0 calc(pi * 4px) color-mix(in srgb, var(--hink) 45%, transparent); }
-.ritual.is-done .ritual-icon { filter: drop-shadow(0 0 calc(pi * 1.5px) color-mix(in srgb, var(--hink) 60%, transparent)); }
 
 .ritual.is-firing::before { animation: flood calc(pi * 0.4s) var(--ease-slow); }
 @keyframes flood {
@@ -989,123 +1028,99 @@ ol { padding: 0; list-style: none; }
   100% { --flood: 130%; opacity: 0; }
 }
 
+/* the whole band opens the ritual; seal and "nachtragen" lie above it */
 .ritual-main {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
+  position: absolute;
+  inset: 0;
   padding: 0;
   border: 0;
   background: none;
-  text-align: left;
 }
+.ritual-main:focus-visible { outline-offset: -3px; }
+.ritual-main:hover ~ .ritual-line .ritual-name { color: #fff; }
+.ritual-icon, .ritual-line { position: relative; pointer-events: none; }
+
+.ritual-line {
+  grid-column: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  height: 28px;
+  min-width: 0;
+}
+.ritual-sub { height: 24px; line-height: 24px; gap: 10px; }
+/* a strut, so the second line sits on the same baseline with or without an amount */
+.ritual-sub::before { content: '\200b'; width: 0; margin-right: -10px; font-family: var(--display); font-size: 24px; font-weight: 800; }
 
 .ritual-name {
+  flex: 1;
   min-width: 0;
   font-family: var(--wide);
   font-stretch: 125%;
   font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1.3;
+  font-weight: 680;
+  line-height: 28px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color var(--d-quick) var(--ease-quick), text-shadow var(--d-slow) var(--ease-slow);
+  transition: color var(--d-quick) var(--ease-quick);
 }
-.ritual-main:hover .ritual-name { color: #fff; }
-
-.leader {
-  position: relative;
-  flex: 1 1 24px;
-  min-width: 24px;
-  height: 2px;
-  align-self: baseline;
-}
-.leader::before,
-.leader::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.leader::before {
-  background-image: radial-gradient(circle, var(--text-3) 0.7px, transparent 0.9px);
-  background-size: 6px 2px;
-  background-repeat: repeat-x;
-  opacity: 0.8;
-  transition: opacity var(--d-quick) var(--ease-quick) 0.3s;
-}
-/* a done ritual's leader burns through from the seal to a solid line */
-.leader::after {
-  top: 0.5px;
-  height: 1px;
-  background: var(--hink);
-  opacity: 0.6;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--d-smooth) var(--ease-smooth) 0.06s;
-}
-.ritual.is-done .leader::before { opacity: 0; }
-.ritual.is-done .leader::after { transform: scaleX(1); }
 
 .ritual-streak {
+  flex: none;
   font-family: var(--display);
-  font-size: calc(var(--t3) * 1.2);
+  font-size: 28px;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   color: var(--text);
+  transform-origin: 100% 85%;
   transition: color var(--d-smooth) var(--ease-smooth);
 }
-.ritual.is-done .ritual-streak { color: #fff; filter: drop-shadow(0 0 calc(pi * 3px) color-mix(in srgb, var(--hink) 60%, transparent)); }
-.ritual-streak { transform-origin: 100% 85%; }
+.ritual.is-done :is(.ritual-name, .ritual-streak, .ritual-icon) { color: #fff; }
 .ritual-streak.punch { animation: punch var(--d-smooth) var(--ease-smooth); }
 @keyframes punch {
   from { color: #fff; }
 }
 
-.ritual-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 6px;
-  min-width: 0;
-}
-
-/* the rank: its badge and name, bold, in the tier's colour */
+/* the rank, under the run that earned it */
 .ritual-tier {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 800;
+  flex: none;
+  margin-left: auto;
+  margin-right: calc(var(--track-s) * -1);
   font-family: var(--wide);
   font-stretch: 125%;
-  letter-spacing: 0.16em;
+  font-size: 10px;
+  font-weight: 760;
+  line-height: 1;
+  letter-spacing: var(--track-s);
   text-transform: uppercase;
   color: var(--hink);
 }
 
+/* the last seven days: a full stroke for a kept day, a stub for a missed one */
 .notches {
   flex: none;
   display: inline-flex;
+  align-items: flex-end;
   gap: 3px;
-  margin-left: auto;
+  height: 12px;
 }
 .notch {
-  width: 3px;
-  height: 12px;
+  width: 2px;
+  height: 4px;
   border-radius: 1px;
-  background: var(--line);
+  background: rgba(255, 255, 255, 0.2);
+  transition: height var(--d-soft) var(--ease-soft), background-color var(--d-smooth) var(--ease-smooth);
 }
-.notch.on { background: var(--hink); }
-.notch.open { background: transparent; box-shadow: inset 0 0 0 1px var(--copper); }
-.notch.is-today:not(.on) { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }
-.notch.void { background: transparent; }
+.notch.on { height: 100%; background: var(--hink); }
+.notch.open { height: 100%; background: var(--copper); }
+.notch.is-today:not(.on) { height: 100%; background: rgba(255, 255, 255, 0.16); }
+.notch.void { background: rgba(255, 255, 255, 0.09); }
 
 .seal {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1 / span 2;
   align-self: center;
   position: relative;
@@ -1115,7 +1130,7 @@ ol { padding: 0; list-style: none; }
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid var(--line-2);
+  border: 2.4px solid rgba(255, 255, 255, 0.13);
   border-radius: 50%;
   background: transparent;
   transition: border-color var(--d-quick) var(--ease-quick), box-shadow var(--d-smooth) var(--ease-smooth), --q var(--d-smooth) var(--ease-smooth);
@@ -1123,11 +1138,11 @@ ol { padding: 0; list-style: none; }
 .seal > .chk, .seal > .seal-step { grid-area: 1 / 1; }
 .seal:hover { border-color: var(--hink); }
 .seal .chk {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   fill: none;
   stroke: var(--bg);
-  stroke-width: 1.9;
+  stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 22;
@@ -1137,26 +1152,16 @@ ol { padding: 0; list-style: none; }
 .seal::before {
   content: '';
   position: absolute;
-  inset: -1px;
+  inset: -2.4px;
   z-index: -1;
   border-radius: 50%;
-  background:
-    linear-gradient(148deg,
-      color-mix(in oklab, var(--hink), white 38%) 0%,
-      var(--hink) 38%,
-      color-mix(in oklab, var(--hink), black 22%) 62%,
-      color-mix(in oklab, var(--hink), white 12%) 100%);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklab, var(--hink), white 30%),
-    inset 0 0 0 3px color-mix(in oklab, var(--hink), black 30%);
+  background: color-mix(in oklab, var(--hink), white 22%);
   clip-path: circle(0% at 50% 50%);
   transition: clip-path var(--d-quick) var(--ease-quick);
 }
 .seal[aria-pressed='true'] {
   border-color: transparent;
-  box-shadow:
-    0 0 calc(pi * 3px) color-mix(in oklab, var(--hink), transparent 45%),
-    0 0 calc(pi * 9px) color-mix(in oklab, var(--hink), transparent 70%);
+  box-shadow: 0 0 calc(pi * 6px) color-mix(in srgb, var(--hink), transparent 48%);
 }
 .seal[aria-pressed='true']::before { clip-path: circle(72% at 50% 50%); }
 .seal[aria-pressed='true'] .chk { stroke-dashoffset: 0; }
@@ -1185,21 +1190,20 @@ ol { padding: 0; list-style: none; }
 .ritual.is-amount .seal-ring {
   display: block;
   position: absolute;
-  inset: -2px;
-  width: calc(100% + 4px);
-  height: calc(100% + 4px);
+  inset: -2.4px;
+  width: 44px;
+  height: 44px;
   rotate: -90deg;
   overflow: visible;
   pointer-events: none;
 }
 .seal-ring circle { fill: none; stroke-width: 2.6; }
-.seal-ring .track { stroke: rgba(255, 255, 255, 0.11); }
+.seal-ring .track { stroke: rgba(255, 255, 255, 0.13); }
 .seal-ring .fill {
   stroke: color-mix(in oklab, var(--hink), white 38%);
   stroke-linecap: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  filter: drop-shadow(0 0 calc(pi * 1px) color-mix(in srgb, var(--hink) 80%, transparent));
 }
 
 /* a ring of light that leaves the seal on every step */
@@ -1230,45 +1234,55 @@ ol { padding: 0; list-style: none; }
 }
 
 .ritual-icon {
-  flex: none;
-  /* sits on the name's baseline, then drops so its middle meets the capitals */
-  align-self: baseline;
+  grid-column: 1;
+  /* its middle meets the middle of the name's capitals */
+  translate: 0 4.9px;
   width: 24px;
   height: 24px;
-  margin-right: -1px;
-  translate: 0 6.7px;
   color: var(--text);
+  transition: color var(--d-smooth) var(--ease-smooth);
 }
 .ritual-icon .ico { display: block; width: 100%; height: 100%; stroke-width: 2.1; }
 
+/* The amount so far, large, then target and unit. Where the line runs out of
+   room the unit wraps away whole, then the target; nothing is cut in half. */
 .ritual-amount {
-  display: inline-flex;
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
+  column-gap: 4px;
+  height: 24px;
   min-width: 0;
+  clip-path: inset(-12px -12px 0);
   font-family: var(--display);
   font-size: 13px;
   font-weight: 600;
+  line-height: 24px;
   font-variant-numeric: tabular-nums;
-  color: var(--text-2);
   white-space: nowrap;
+  color: var(--text-2);
 }
-.ritual-amount > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ritual-amount b { flex: none; display: inline-block; margin-right: 3px; font-size: 26px; font-weight: 800; letter-spacing: -0.035em; line-height: 1; color: var(--text); transform-origin: 0 80%; }
+.ritual-amount b { display: inline-block; font-size: 24px; font-weight: 800; letter-spacing: -0.035em; color: var(--text); transform-origin: 0 80%; }
+.ritual-amount.is-long b { font-size: 18px; }
 .ritual-amount.punch b { animation: punch var(--d-smooth) var(--ease-smooth); }
 
-/* catching up on yesterday: a filled pill, copper while a streak hangs on it */
+/* catching up on yesterday, under the name; copper while a streak hangs on it */
 .catchup {
-  grid-column: 1 / -1;
+  position: relative;
+  grid-column: 2;
   justify-self: start;
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
-  margin-top: 14px;
-  padding: 8px 14px 9px;
+  margin: 8px 0 3px;
+  padding: 8px 13px 9px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r2);
   background: var(--fill);
   font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
   transition: background-color var(--d-quick) var(--ease-quick);
 }
 .catchup:hover { background: var(--fill-2); }
@@ -1280,7 +1294,7 @@ ol { padding: 0; list-style: none; }
 .catchup.is-critical small { color: #f0c6a6; }
 
 .empty {
-  padding: 28px 0 8px;
+  padding: 14px 0 22px;
   color: var(--text-2);
 }
 
@@ -1289,22 +1303,12 @@ ol { padding: 0; list-style: none; }
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  width: calc(100% + 36px);
-  margin: 0 -18px -20px;
-  padding: 16px 18px 18px;
+  width: calc(100% + var(--pad) * 2);
+  margin: 0 calc(var(--pad) * -1);
+  padding: 16px var(--pad) 18px;
   border: 0;
   background: none;
-  font-family: var(--wide);
-  font-stretch: 125%;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text);
   text-align: left;
-}
-@media (min-width: 960px) {
-  .add { width: calc(100% + 48px); margin: 0 -24px -26px; padding: 18px 24px 22px; }
 }
 /* the plus: a round white seal in the column of the others */
 .add-plus {
@@ -1316,10 +1320,9 @@ ol { padding: 0; list-style: none; }
   border-radius: 50%;
   background: var(--text);
   color: var(--bg);
-  box-shadow: 0 0 calc(pi * 4px) rgba(255, 255, 255, 0.22);
   transition: box-shadow var(--d-smooth) var(--ease-smooth);
 }
-.add:hover .add-plus { box-shadow: 0 0 calc(pi * 7px) rgba(255, 255, 255, 0.35); }
+.add:hover .add-plus { box-shadow: 0 0 calc(pi * 6px) rgba(255, 255, 255, 0.3); }
 .add-plus svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 
 /* ── Controls ─────────────────────────────────────────────────────────── */
@@ -1522,7 +1525,6 @@ ol { padding: 0; list-style: none; }
 }
 .ladder li.is-shown { background-color: rgba(255, 255, 255, 0.04); }
 .ladder-emblem { width: 58px; border-radius: 4px; }
-.ritual-tier .emblem, .status-next .emblem { width: 2.3em; }
 .ladder li.is-locked .ladder-emblem { opacity: 0.5; }
 .ladder-body { display: grid; gap: 3px; min-width: 0; }
 .ladder-rank { font-size: 9.5px; color: var(--text-3); }
@@ -1936,12 +1938,10 @@ button {
 /* Short phones (iPhone SE, mini): tighter chrome so the list keeps room. */
 @media (max-height: 760px) and (max-width: 959px) {
   .top { height: calc(52px + env(safe-area-inset-top)); }
-  .layout { padding-top: 10px; }
-  .card-wrap { margin-top: 14px; }
+  .layout { padding-top: 8px; }
+  .stage { margin-top: 12px; }
   .status { margin-top: 14px; }
-  .risk { margin-top: 14px; }
-  .today { margin-top: 16px; }
-  .ritual { padding-top: 14px; padding-bottom: 13px; }
+  .risk { margin-top: 16px; }
 }
 
 /* ── Add and edit ─────────────────────────────────────────────────────── */
@@ -2015,9 +2015,24 @@ button {
   box-shadow: inset 0 0 calc(pi * 36px) color-mix(in srgb, var(--glow, #fff) 60%, transparent), inset 0 0 calc(pi * 10px) rgba(255, 255, 255, 0.5);
 }
 
+/* 375 px and below: a little closer, so "60 Tage bis Smaragd" and
+   "4.000 / 10.000" stay whole */
+@media (max-width: 380px) {
+  .status-row { gap: 8px; }
+  .status-next .emblem { width: 26px; }
+  .status-left { gap: 4px; }
+  .ritual { column-gap: 12px; }
+  .ritual-amount { column-gap: 3px; }
+}
+@media (min-width: 360px) and (max-width: 370px) {
+  .status-next { display: none; }
+}
+
 /* the narrowest phones keep the days in full: the button shrinks to its arrow */
 @media (max-width: 359px) {
+  .wk, .wk .day { width: 33px; }
   .status-more .more-label { display: none; }
   .status-more { padding: 0 4px; }
-  .status-next .emblem { display: none; }
+  .ritual.is-amount .notches { display: none; }
+  .add { letter-spacing: 0.08em; }
 }

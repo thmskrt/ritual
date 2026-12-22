@@ -122,7 +122,7 @@ dazu die Systemschrift von Apple (SF Pro) für Anrede, Zahlen und Text; auf Ger�
 SF Pro übernimmt Archivo in normaler Breite. Überschriften stehen durchweg in der
 breiten Archivo. Außerdem Haarlinien statt Kästen, gefüllte Pillen statt umrandeter
 Knöpfe,
-Menükarten-Leitpunkte zwischen Ritual und Serie, eine echte Guilloche-Gravur, die mit
+eine echte Guilloche-Gravur, die mit
 jeder Stufe um einen Ring wächst, eine eigene Farbe je Stufe und ein Ton wie an der
 Rezeption eines guten Hotels.
 
@@ -132,17 +132,16 @@ Jede Handlung bekommt eine körperliche Antwort, ohne Konfetti oder Emoji: Metal
 Prägung, Mechanik und weißes Licht.
 
 - **Abhaken:** Das Siegel wird eingedrückt, die Zeile färbt sich kurz in der Farbe der
-  Stufe, die Punktlinie zieht sich zu einer durchgehenden Linie und die Serie rollt
-  weiter. Jedes weitere Ritual des Tages klingt einen Ton höher.
-- **Der Tag ist vollzählig:** Die Karte hebt sich ein Stück, neigt sich dem Licht zu
-  und legt sich zurück, und vom Rand des Bildschirms schwillt einmal Licht in der Farbe
-  der Karte herein und ebbt ab. Ist sie gerade nicht zu sehen, meldet die Leiste oben den Tag.
-- **Stufenleiste:** Unter der Karte, in einer Zeile: die nächste Stufe in ihrer Farbe,
-  die verbleibenden Tage und eine schmale Leiste aus Tagen (auf langen Strecken aus
+  Stufe und die Serie rollt weiter. Jedes weitere Ritual des Tages klingt einen Ton höher.
+- **Der Tag zählt:** Ab fünf erledigten Ritualen (bei weniger: allen) hebt sich die Karte,
+  neigt sich dem Licht zu und legt sich zurück. Sind alle erledigt, schwillt zusätzlich vom Rand des Bildschirms einmal Licht in der Farbe der Karte herein und ebbt ab. Ist sie gerade nicht zu sehen, meldet die Leiste oben den Tag.
+- **Stufenleiste:** Unter der Karte, in einer Zeile: als ein Satz, was noch fehlt
+  („5 Tage bis Turmalin“), und eine schmale Leiste aus Tagen (auf langen Strecken aus
   Wochen), die von der Farbe der eigenen Karte in die der nächsten übergeht. Ihr erstes,
   längeres Segment ist die Stufe, die man schon hält, und leuchtet von Anfang an.
 - **Zwei Sektionen:** Karte mit Rang und das Heute mit den Ritualen liegen je auf einer
-  etwas helleren Fläche auf dem schwarzen Grund. „Ritual hinzufügen“ steht in der
+  flachen, etwas helleren Fläche auf dem schwarzen Grund, deren Ecken konzentrisch zur
+  Karte laufen. Alles Lesbare beginnt auf einer gemeinsamen Achse (`--axis`). „Ritual hinzufügen“ steht in der
   Schrift des Logos, mit einem runden weißen Plus in der Spalte der Siegel; „Alle Stufen“
   ist ein schmaler rechteckiger Rahmen. Die Begrüßung blendet weich ein.
 - **Klang:** leichte Blobs statt Glocken: ein reiner Sinuston, der wie eine Blase in
@@ -150,18 +149,20 @@ Prägung, Mechanik und weißes Licht.
   Jedes Ritual des Tages eine Stufe höher auf einer pentatonischen Leiter; Mengen-Tipps
   steigen mit dem Füllstand, Rückgängig gleitet nach unten, ein vollzähliger Tag ist eine
   kleine Kaskade über einem leisen Grundton.
-- **Erledigt:** Ein erledigtes Ritual behält ein weiches Licht vom Siegel her, Name und
-  Symbol leuchten leicht, das Siegel selbst glüht in der Farbe der Stufe.
-- **Rituale:** Jedes Ritual liegt auf einem Band in der Farbe der Karte seiner eigenen
-  Stufe, das nach rechts ausläuft; Haarlinien trennen die Rituale.
+- **Erledigt:** Licht gibt es nur für Geschafftes. Ein erledigtes Ritual behält ein weiches
+  Licht vom Siegel her, sein Band hellt auf, das Siegel glüht in der Farbe der Stufe.
+- **Rituale:** Jedes Ritual liegt auf einem flachen Band in der Farbe der Karte seiner
+  eigenen Stufe, alle gleich hoch. Links das Heute: Symbol, Name, die letzten sieben Tage
+  als Striche, die Menge. Rechts die Serie und darunter der Rang, den sie erreicht hat. Ein
+  Tipp irgendwo auf das Band öffnet das Ritual.
 - **Rangzeichen:** Jede Stufe zeigt sich wie bei einer Kreditkarte als die Karte selbst,
   im Kleinen: Lack in ihrer Farbe, Chip in ihrem Metall, ein Medaillon mit einem Ring je
-  Rang, ab Platin ein feiner Rahmen. Es steht neben der nächsten Stufe, an jedem Ritual,
+  Rang, ab Platin ein feiner Rahmen. Es steht neben der nächsten Stufe,
   in der Statusleiter und auf der Seite eines Rituals.
 - **Statusstufen:** Oben die eigene Karte, darunter jede Stufe als Band in ihrer Farbe
   mit Abzeichen, Rang, Name und Stand. Ein Tipp auf eine Stufe zeigt deren Karte.
 - **Spannung:** Ist gestern noch offen, steht unter der Karte „Gestern offen“ in Kupfer
-  mit einem Countdown bis Mitternacht, und jedes betroffene Ritual bekommt eine Pille
+  mit einem Countdown bis Mitternacht, und jedes betroffene Ritual bekommt einen Knopf
   zum Nachtragen. Rückt die nächste Stufe auf drei Tage heran, nimmt die Zeile ihre Farbe an.
 - **App-Gefühl:** Blätter lassen sich nach unten wegwischen, Zahlen zählen hoch, und auf
   dem Telefon folgt der Glanz der Karte der Neigung des Geräts (auf dem iPhone nach einem
