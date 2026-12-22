@@ -381,7 +381,7 @@ function attachMotion(card, els) {
         dragging.moved = true;
         // held: the card tracks the finger closely
         use(MOTION.quick, ...all);
-        z.config(MOTION.smooth.response, 0).to(-1 / PI ** 2);
+        z.config(MOTION.smooth.response, 0).to(-1 / PI);
       }
       if (dragging.moved) {
         const w = card.offsetWidth || 340;
@@ -413,7 +413,7 @@ function attachMotion(card, els) {
     if (reduce.matches || (e.pointerType === 'mouse' && e.button !== 0)) return;
     dragging = { id: e.pointerId, x0: e.clientX, y0: e.clientY, rx0: rx.value, ry0: ry.value, moved: false };
     try { card.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
-    z.config(MOTION.quick.response, 0).to(-1 / PI ** 3);
+    z.config(MOTION.smooth.response, 0).to(-1 / PI ** 2);
   });
 
   const release = (e) => {
