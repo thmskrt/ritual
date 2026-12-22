@@ -164,6 +164,8 @@ Prägung, Mechanik und weißes Licht.
 - **Spannung:** Ist gestern noch offen, steht unter der Karte „Gestern offen“ in Kupfer
   mit einem Countdown bis Mitternacht, und jedes betroffene Ritual bekommt einen Knopf
   zum Nachtragen. Rückt die nächste Stufe auf drei Tage heran, nimmt die Zeile ihre Farbe an.
+- **Updates:** Beim Start und bei jeder Rückkehr sucht die App nach einer neuen Version,
+  holt sie am Zwischenspeicher vorbei und zeigt sie, sobald kein Blatt offen ist.
 - **App-Gefühl:** Blätter lassen sich nach unten wegwischen, Zahlen zählen hoch, und auf
   dem Telefon folgt der Glanz der Karte der Neigung des Geräts (auf dem iPhone nach einem
   Tipp auf die Karte und einer Freigabe).

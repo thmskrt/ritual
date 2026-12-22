@@ -1681,7 +1681,23 @@ if (state && state.onboarded) {
 // Only as a top-level page: embedded frames (previews, sandboxes) may not run workers.
 const topLevel = (() => { try { return window.self === window.top; } catch { return false; } })();
 if (topLevel && 'serviceWorker' in navigator && location.protocol.startsWith('http') && !location.hostname.match(/^(localhost|127\.)/)) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // look for a new version on every start and every return to the app
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) reg.update().catch(() => {});
+    });
+  }).catch(() => {});
+  // once it has taken over, show it as soon as nothing is open
+  let known = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!known) { known = true; return; }
+    const show = () => {
+      const busy = document.querySelector('dialog[open]') || ceremonyBusy || pressed || !$('#welcome').hidden;
+      if (busy) setTimeout(show, 1000);
+      else location.reload();
+    };
+    show();
+  });
 }
 
 // App feel: Safari ignores user-scalable=no, so pinch zoom is stopped here,

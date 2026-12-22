@@ -1,5 +1,5 @@
 // Offline shell. Bump VERSION whenever a shipped file changes.
-const VERSION = 'ritual-v38';
+const VERSION = 'ritual-v39';
 const SHELL = [
   './',
   'index.html',
@@ -26,23 +26,35 @@ const SHELL = [
   'icons/icon.svg',
 ];
 
+// GitHub Pages lets browsers keep files for ten minutes. The shell is always
+// fetched past that copy, or a new version would be filled with old files.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  const fresh = SHELL.map((url) => new Request(url, { cache: 'reload' }));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(fresh)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))
+        .then(() => self.clients.claim())
+        .then(() => {
+          // versions before 39 cannot reload themselves; do it for them once.
+          // Not awaited: the reload itself waits for this worker to be active.
+          if (keys.some((k) => Number(k.split('-v')[1]) < 39)) {
+            self.clients.matchAll({ type: 'window' })
+              .then((all) => all.forEach((c) => c.navigate(c.url).catch(() => {})));
+          }
+        })),
   );
 });
 
-// Network first so updates arrive; the cache answers when offline.
+// Network first so updates arrive, asking the server every time whether a file
+// changed; the cache answers when offline.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
         const copy = res.clone();
         caches.open(VERSION).then((c) => c.put(e.request, copy));
