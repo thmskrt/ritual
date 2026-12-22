@@ -1,5 +1,5 @@
 // Offline shell. Bump VERSION whenever a shipped file changes.
-const VERSION = 'ritual-v37';
+const VERSION = 'ritual-v38';
 const SHELL = [
   './',
   'index.html',
