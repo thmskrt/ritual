@@ -1,6 +1,6 @@
 import { Spring, MOTION, springEasing } from './spring.js';
 import { feedback } from './sound.js';
-import { keyboardHeight } from './keyboard.js';
+import { keyboardHeight, stopNumber } from './keyboard.js';
 
 // ── Small helpers ─────────────────────────────────────────────────────────
 
@@ -442,6 +442,7 @@ export function openSheet({ title, left, right, build, cls = '' }) {
 export function closeSheet(d, velocity = 0) {
   if (!d?.open || d._closeAt) return;
   const far = d.offsetHeight + keyboardHeight(d);
+  stopNumber();
   document.activeElement?.blur?.();
   d._closeAt = far;
   d.classList.add('is-closing');

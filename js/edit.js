@@ -1,6 +1,6 @@
 import { ICON, closeSheet, h, num, openSheet, parseNum, sortable, sureButton } from './ui.js';
 import { app, changed, watch } from './state.js';
-import { MAX_ITEMS, UNITS, isSupplements, setItems, splitNames } from './items.js';
+import { MAX_ITEMS, UNITS, isSupplements, setItems, splitNames, usualUnit } from './items.js';
 import { setAmount } from './days.js';
 import { starters } from './foods.js';
 import { newId } from './store.js';
@@ -49,7 +49,6 @@ function stepper(value, min, max, onchange) {
 }
 
 // an amount with its unit, "2000 I.E."
-const usualUnit = (name) => (/d3|vitamin[- ]?[ade]\b|\bk2/i.test(name) ? 'I.E.' : /kreatin|creatin|eaa|bcaa|essentials|pulver|kollagen|glycin/i.test(name) ? 'g' : /komplex|multi|omega|probio/i.test(name) ? 'Kapsel' : /minoxidil|serum|öl/i.test(name) ? 'ml' : /b12|folat|selen|jod/i.test(name) ? 'µg' : 'mg');
 
 function doseFields(dose, { compact = false, name = '' } = {}) {
   const n = numberInput({ value: dose ? num(dose.n).replace(/\./g, '') : '', placeholder: 'Menge', 'aria-label': 'Menge' });

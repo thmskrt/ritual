@@ -233,6 +233,10 @@ h1 { font-size: 35px; line-height: 42px; font-weight: 800; letter-spacing: -0.02
 .has-tide .big-number { margin-top: auto; font-size: 112px; line-height: 112px; }
 .has-tide .page-foot { margin-top: auto; }
 .has-tide .page-body { padding-top: 0; }
+.big-sub.is-dose { display: block; width: fit-content; margin: 8px auto 0; height: 38px; padding: 0 16px; border-radius: 19px; background: #1e1e20; color: #d6d6da; font-size: 18px; font-weight: 600; }
+.big-sub.is-dose[hidden] { display: none; }
+.big-input.is-dose { align-items: center; gap: 14px; }
+.big-input.is-dose select { height: 46px; padding: 0 18px; border: 0; border-radius: 23px; background: #35353a; -webkit-appearance: none; appearance: none; font-size: 20px; font-weight: 700; text-align: center; text-align-last: center; }
 .has-tide .text-btn, .has-tide .big-sub { color: #fff; }
 .has-tide .big-sub { opacity: 0.86; }
 
@@ -298,7 +302,8 @@ h1 { font-size: 35px; line-height: 42px; font-weight: 800; letter-spacing: -0.02
 .sheet-title { font-size: 19px; line-height: 24px; font-weight: 700; text-align: center; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-wrap: balance; }
 .sheet .round { background: #29292c; }
 .sheet .round.is-empty { background: none; }
-.sheet-body { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; padding: 8px 20px calc(var(--bottom) + 20px); }
+/* auto, not flex: 1: Safari takes a basis of 0 at its word and folds the sheet */
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; padding: 8px 20px calc(var(--bottom) + 20px); }
 .sheet-sub { text-align: center; color: var(--dim); margin-top: -8px; }
 .sheet .big-btn.is-quiet { background: #29292c; }
 .note { color: var(--dim); text-align: center; text-wrap: balance; }
@@ -423,12 +428,13 @@ h1 { font-size: 35px; line-height: 42px; font-weight: 800; letter-spacing: -0.02
 /* number keys */
 .pad { display: grid; grid-template-columns: repeat(3, 1fr); user-select: none; -webkit-user-select: none; }
 .pad-key { height: clamp(44px, 7vh, 58px); font-size: 29px; font-weight: 600; display: grid; place-items: center; border-radius: 20px; touch-action: none; transition: background-color 0.3s; }
-.pad-key:active { background: #2e2e32; transition: none; }
+.pad-key:active, .pad-key.is-down { background: #2e2e32; transition: none; }
+.is-number { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
 .pad-key svg { width: 29px; height: 29px; }
 .sheet-body > .pad, form > .pad { margin-bottom: 14px; }
 .pad-dock { position: absolute; z-index: 2; top: 100%; left: 0; right: 0; padding: 0 20px calc(var(--bottom) + 8px); background: #151517; border-top: 1px solid var(--line); }
 .pad-done { display: block; margin-left: auto; height: 44px; padding: 0 4px; color: var(--green); font-weight: 700; }
-input.is-typing { caret-color: transparent; background: linear-gradient(var(--green), var(--green)) no-repeat right center / 2.5px 62%; padding-right: 5px; animation: caret 1.05s steps(1) infinite; }
+input.is-typing { caret-color: transparent; background: linear-gradient(var(--green), var(--green)) no-repeat var(--caret, 100%) center / 2.5px 62%; padding-right: 5px; animation: caret 1.05s steps(1) infinite; }
 input.is-typing.is-fresh { animation: none; background: none; color: var(--green); }
 @keyframes caret { 50% { background-size: 0 62%; } }
 

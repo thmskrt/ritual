@@ -4,6 +4,8 @@ import { addDays } from './dates.js';
 export const UNITS = ['I.E.', 'µg', 'mg', 'g', 'ml', 'Kapsel', 'Tablette', 'Tropfen', 'Sticks'];
 const MANY = { Kapsel: 'Kapseln', Tablette: 'Tabletten' };
 export const doseText = (d) => (d ? `${d.n.toLocaleString('de-DE', { maximumFractionDigits: 2, useGrouping: d.n >= 10000 })} ${d.n !== 1 && MANY[d.unit] ? MANY[d.unit] : d.unit}` : '');
+// what a product is usually measured in
+export const usualUnit = (name) => (/d3|vitamin[- ]?[ade]\b|\bk2/i.test(name) ? 'I.E.' : /kreatin|creatin|eaa|bcaa|essentials|pulver|kollagen|glycin/i.test(name) ? 'g' : /komplex|multi|omega|probio/i.test(name) ? 'Kapsel' : /minoxidil|serum|öl/i.test(name) ? 'ml' : /b12|folat|selen|jod/i.test(name) ? 'µg' : 'mg');
 
 // ── Lists ─────────────────────────────────────────────────────────────────
 // A ritual can be a list of things taken one after the other (supplements).

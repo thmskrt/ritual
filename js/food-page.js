@@ -2,7 +2,7 @@ import { ICON, closeSheet, createBar, createNumber, fit, h, num, openSheet, pars
 import { app, changed } from './state.js';
 import { BUILT_IN, asOwn, eat, eatenOn, kcalOf, kcalOn, match, proteinOf, searchIn, searchOnline, uneat } from './foods.js';
 import { newId } from './store.js';
-import { numberInput, numberPad, textInput, typeInto } from './keyboard.js';
+import { numberInput, numberPad, startNumber, textInput, typeInto } from './keyboard.js';
 import { keyed, visual, visualKey } from './view.js';
 import { celebrate, todayScore } from './today.js';
 import { findPicture } from './picture-sheet.js';
@@ -178,7 +178,7 @@ function portionSheet(get, key, food, after) {
       paint();
     },
   });
-  input.focus({ preventScroll: true });
+  startNumber(input);
 }
 
 // ── Finding food ──────────────────────────────────────────────────────────
