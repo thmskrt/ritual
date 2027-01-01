@@ -120,8 +120,9 @@
       <fieldset class="add-group">
         <legend class="label">Erledigt, wenn</legend>
         <div class="seg" role="radiogroup" aria-label="Art des Rituals">
-          <button type="button" class="seg-opt" data-kind="check" role="radio">einmal abgehakt</button>
-          <button type="button" class="seg-opt" data-kind="amount" role="radio">eine Menge erreicht</button>
+          <button type="button" class="seg-opt" data-kind="check" role="radio">abgehakt</button>
+          <button type="button" class="seg-opt" data-kind="amount" role="radio">Menge erreicht</button>
+          <button type="button" class="seg-opt" data-kind="list" role="radio">Liste fertig</button>
         </div>
         <div class="amount-set" id="amount-set" hidden>
           <div class="amount-fields">
@@ -140,6 +141,14 @@
           </div>
           <div class="unit-picks" id="add-units" role="group" aria-label="Einheiten"></div>
           <p class="amount-preview" id="amount-preview" aria-live="polite"></p>
+        </div>
+        <div class="list-set" id="list-set" hidden>
+          <ol class="list-items" id="list-items"></ol>
+          <div class="field field-inline">
+            <input id="list-new" maxlength="600" placeholder="z. B. Kreatin, Zink, Magnesium" aria-label="Neuer Eintrag" enterkeyhint="done">
+            <button class="btn-quiet" type="button" id="list-add">Hinzufügen</button>
+          </div>
+          <p class="amount-preview">Auf der Seite des Rituals erscheint eins nach dem anderen, in dieser Reihenfolge.</p>
         </div>
       </fieldset>
       <p class="sheet-hint" id="add-hint">Ein neues Ritual zählt ab heute. Ihre Karte verlangt ab sofort auch dieses Ritual für einen vollständigen Tag.</p>
@@ -164,8 +173,43 @@
     </div>
   </dialog>
 
-  <dialog class="sheet" id="sheet-habit" aria-labelledby="habit-title">
+  <dialog class="sheet sheet-page" id="sheet-habit" aria-labelledby="habit-title">
     <div class="sheet-inner" id="habit-body"></div>
+  </dialog>
+
+  <dialog class="sheet" id="sheet-picture" aria-labelledby="pic-title">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="pic-title"></h2>
+        <button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="pic-view" id="pic-view" hidden>
+        <div class="pic-frame"><img id="pic-img" alt="Vorschau"></div>
+        <label class="toggle">
+          <span>Hintergrund entfernen</span>
+          <input type="checkbox" id="pic-cut" role="switch">
+          <span class="toggle-ui" aria-hidden="true"></span>
+        </label>
+      </div>
+      <p class="pic-msg" id="pic-msg" role="status"></p>
+      <button class="btn" type="button" id="pic-save" hidden>Übernehmen</button>
+      <ol class="pic-steps" id="pic-steps">
+        <li>Bei Google suchen</li>
+        <li>Bild gedrückt halten, „Kopieren“</li>
+        <li>Zurück in Ritual: Einfügen</li>
+      </ol>
+      <div class="field field-inline">
+        <input id="pic-query" maxlength="80" aria-label="Suchwort" enterkeyhint="search">
+        <a class="btn-quiet" id="pic-search" target="_blank" rel="noopener noreferrer">Suchen</a>
+      </div>
+      <div class="pic-from">
+        <button class="btn-quiet" type="button" id="pic-paste">Einfügen</button>
+        <label class="btn-quiet" for="pic-file">Aus Fotos</label>
+        <input type="file" id="pic-file" accept="image/*" hidden>
+      </div>
+      <p class="sheet-hint">Das Bild bleibt auf diesem Gerät.</p>
+      <button class="btn-quiet danger" type="button" id="pic-remove" hidden>Bild entfernen</button>
+    </div>
   </dialog>
 
   <dialog class="sheet" id="sheet-status" aria-labelledby="status-title">

@@ -4,7 +4,8 @@ Ein Habit-Tracker mit Statuskarte. Wer seine Rituale Tag für Tag hält, steigt 
 von der matten Graphit-Karte bis zur gold gravierten Onyx-Karte nach einem Jahr
 ohne Unterbrechung. Jedes Ritual sammelt zusätzlich eigene Stufen und hat seine eigene Karte.
 
-Reines HTML/CSS/JavaScript, keine Abhängigkeiten, kein Build-Schritt. Alle Daten
+Reines HTML/CSS/JavaScript, kein Build-Schritt. Einzige Abhängigkeit ist das Freistellen von
+Produktbildern (`vendor/cutout`), das erst geladen wird, wenn jemand ein Bild hinzufügt. Alle Daten
 bleiben im Browser (localStorage). Installierbar als App (PWA) und offline nutzbar.
 
 ## Stufen
@@ -34,6 +35,8 @@ Stufe Ihrer Karte: Farbe wird verdient.
   schwingt über das Ziel hinaus nach, und ein Ton steigt mit dem Füllstand. Auf der Seite des Rituals lässt sich der Tag mit −/+
   korrigieren. Nachtragen füllt gestern bis zum Ziel. Ein geändertes Ziel gilt für heute und
   gestern; frühere Tage bleiben, wie sie waren.
+- **Listen:** Ein Ritual kann aus mehreren Dingen bestehen, die nacheinander dran sind (z. B.
+  Supplements). Erledigt ist es, wenn alle genommen sind. Nachtragen füllt gestern ganz.
 - **Symbole:** 36 Symbole zur Auswahl, Vorlagen bringen Symbol und Menge mit. Ohne eigene Wahl
   wird das Symbol aus dem Namen erraten.
 - **Nachtragen:** Ein vergessener Tag kann am Folgetag bis Mitternacht abgehakt werden.
@@ -42,6 +45,25 @@ Stufe Ihrer Karte: Farbe wird verdient.
   So kann eine Lücke nie zu einer Stufe führen.
 - Jede Aufwertung wird einmal gefeiert. Bricht eine Serie, gibt es die Zeremonie beim
   erneuten Erreichen wieder.
+
+## Produktseiten
+
+Ein Tipp auf ein Ritual öffnet seine Seite mit dem Produkt groß im Bild; Karte, Serie und
+Logbuch stehen darunter.
+
+- **Liste:** ein Produkt nach dem anderen. „Genommen“ setzt ein Siegel darauf und holt das
+  nächste. Die kleine Reihe darunter zeigt alle und führt zu jedem zurück.
+- **Wasser:** eine 1,5-L-Flasche leert sich mit jeder Menge, daneben sammeln sich die Gläser.
+  Ist sie leer und das Ziel noch offen, kommt die nächste.
+- **Training, Miswak:** eigene Aufnahmen. Alles andere zeigt eine unbeschriftete Packung mit
+  dem Namen auf dem Etikett oder das Symbol, bis ein eigenes Bild da ist.
+
+**Eigene Bilder:** „Bild suchen“ öffnet die Google-Bildersuche im Browser. Das Bild kommt über
+Kopieren und Einfügen oder aus den Fotos zurück. Der Hintergrund wird auf dem Gerät entfernt:
+ein kleines Netz (U²-Net) findet das Produkt, `js/matte.js` zieht die Kante. Das Bild verlässt
+das Gerät nicht, liegt in IndexedDB und reist im Export mit.
+
+Die Aufnahmen in `img/` sind mit Blender gerendert und zeigen keine Marken.
 
 ## Streak zurücksetzen
 
@@ -84,7 +106,8 @@ Der Ordner ist eine statische Seite. Für GitHub Pages: im Repository unter
 „Zum Home-Bildschirm“ wählen, dann läuft Ritual als eigene App im Vollbild.
 
 Nach Änderungen an ausgelieferten Dateien `VERSION` in `sw.js` erhöhen, damit
-installierte Apps die neue Fassung laden.
+installierte Apps die neue Fassung laden. Ändert sich etwas in `vendor/cutout`, zusätzlich
+`CUTOUT`.
 
 ## Aufbau
 
@@ -97,6 +120,13 @@ js/card.js          Karte: Guilloche-Rosette, Metall, Vorder- und Rückseite, Be
 js/streak.js        Serienlogik inkl. Nachtragen
 js/tiers.js         Stufen, Farbpalette und Kartenmaterialien
 js/emblem.js        Rangzeichen je Stufe: Karte im Kleinen (SVG)
+js/stage.js         Produktseite: Bühne, Liste, Flasche und Gläser
+js/products.js      Welches Produkt zu welchem Ritual gehört, Füllstände
+js/items.js         Listen: Reihenfolge, genommen, nächstes
+js/pictures.js      Eigene Bilder in IndexedDB, Export und Import
+js/cutout.js        Bild einlesen und freistellen (Worker: js/cutout-worker.js, js/matte.js)
+img/                Gerenderte Produkte
+vendor/cutout/      ONNX Runtime Web (MIT) und U²-Net small (Apache 2.0)
 js/icons.js         Symbole der Rituale und Erraten aus dem Namen
 js/dates.js         Kalendertage ohne Sommerzeit-Fehler
 js/sound.js         Klang (WebAudio, synthetisiert) und Haptik

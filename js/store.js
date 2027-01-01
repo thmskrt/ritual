@@ -1,4 +1,5 @@
 import { isValidKey, todayKey } from './dates.js';
+import { MAX_ITEMS } from './items.js';
 
 const KEY = 'ritual.state.v1';
 
@@ -9,6 +10,8 @@ export function blankState(today = todayKey()) {
     profile: { name: '', since: today },
     settings: { sound: true, haptics: true },
     habits: [],
+    // lists have been offered to older rituals (js/items.js)
+    lists: true,
     // highest tier already celebrated, so a ceremony plays once per climb
     ack: { card: 0, habits: {} },
   };
@@ -85,7 +88,8 @@ export function newId() {
 const positive = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 
 // What a ritual may carry beyond its checks: a symbol, and a daily amount
-// to reach (target, how much one tap adds, the unit) with the amounts kept.
+// to reach (target, how much one tap adds, the unit) with the amounts kept, or
+// a list to take one after the other (js/items.js).
 function extras(h) {
   const out = {};
   if (typeof h.icon === 'string' && /^[a-z]{2,16}$/.test(h.icon)) out.icon = h.icon;
@@ -99,6 +103,21 @@ function extras(h) {
     out.amount = Object.fromEntries(
       Object.entries(h.amount ?? {}).filter(([k, v]) => isValidKey(k) && positive(v)),
     );
+  } else if (Array.isArray(h.items)) {
+    const seen = new Set();
+    const items = h.items
+      .filter((it) => it && typeof it.name === 'string' && it.name.trim())
+      .map((it) => ({ id: typeof it.id === 'string' && it.id ? it.id : newId(), name: it.name.trim().slice(0, 60) }))
+      .filter((it) => !seen.has(it.id) && seen.add(it.id))
+      .slice(0, MAX_ITEMS);
+    if (items.length) {
+      out.items = items;
+      out.taken = Object.fromEntries(
+        Object.entries(h.taken ?? {})
+          .filter(([k, v]) => isValidKey(k) && Array.isArray(v))
+          .map(([k, v]) => [k, v.filter((id) => seen.has(id))]),
+      );
+    }
   }
   return out;
 }
@@ -135,6 +154,7 @@ export function sanitize(input) {
       haptics: input.settings?.haptics !== false,
     },
     habits,
+    lists: input.lists === true,
     ack: {
       card: Number.isInteger(input.ack?.card) ? input.ack.card : 0,
       habits: typeof input.ack?.habits === 'object' && input.ack.habits ? { ...input.ack.habits } : {},
