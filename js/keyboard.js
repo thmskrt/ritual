@@ -4,8 +4,9 @@ import { feedback } from './sound.js';
 // ── Typing ────────────────────────────────────────────────────────────────
 // A browser lays the keyboard over the page and then pushes the whole page
 // around to show the field. An app does neither: its sheet stands on top of
-// the keyboard and only its own content scrolls. Numbers do not open the
-// system keyboard at all, they have their own keys.
+// the keyboard and only its own content scrolls. Numbers have nothing to do
+// with the system keyboard or with focus: the app itself knows which number
+// is being typed, so the browser has no say in it.
 
 const touch = matchMedia('(pointer: coarse)').matches;
 const vv = window.visualViewport;
@@ -49,7 +50,7 @@ export function reveal(el) {
 }
 
 // once the sheet has its new size
-const showSoon = (el) => setTimeout(() => { if (document.activeElement === el) reveal(el); }, 300);
+const showSoon = (el) => setTimeout(() => { if (document.activeElement === el || field === el) reveal(el); }, 300);
 
 let again = [];
 function settle() {
@@ -64,7 +65,7 @@ function measure(last) {
   // whatever the browser pushed away comes back
   if (window.scrollX || window.scrollY || vv?.offsetTop) window.scrollTo(0, 0);
   const px = isText(el) ? covered() : 0;
-  if (!(isNumber(el) && dock)) {
+  if (!dock || isText(el)) {
     const grew = px && px !== liftedBy;
     if (isText(el)) known = px;
     lift(el?.closest?.('dialog') ?? lifted, px);
@@ -80,20 +81,14 @@ vv?.addEventListener('resize', settle);
 vv?.addEventListener('scroll', () => measure());
 
 document.addEventListener('focusin', (e) => {
-  if (isNumber(e.target)) return;
+  if (!isText(e.target)) return;
   // from our keys straight to the keyboard, without sinking in between
-  const swap = dock && known && isText(e.target);
   const sheet = dock?.parentElement;
-  closePad(swap);
-  if (swap) { lift(sheet, known); showSoon(e.target); }
-  else if (isText(e.target)) settle();
+  const swap = Boolean(sheet && known);
+  stopNumber(swap);
+  if (swap) { lift(sheet, known); showSoon(e.target); } else settle();
 });
-document.addEventListener('focusout', () => setTimeout(() => {
-  const el = document.activeElement;
-  if (isText(el) || isNumber(el)) return;
-  closePad();
-  settle();
-}, 0));
+document.addEventListener('focusout', () => setTimeout(() => { if (!isText(document.activeElement)) settle(); }, 0));
 
 // A tap on a field focuses it here, because the browser's own way scrolls the
 // page. Once it has the focus, taps are left alone and move the cursor.
@@ -101,12 +96,22 @@ if (touch) {
   let at = null;
   document.addEventListener('touchstart', (e) => { at = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
   document.addEventListener('touchend', (e) => {
-    const field = e.target.closest?.(TEXT) ?? e.target.closest?.('label')?.querySelector(TEXT);
     const t = e.changedTouches[0];
-    if (!field || !at || Math.hypot(t.clientX - at[0], t.clientY - at[1]) > 10 || document.activeElement === field) return;
-    if (e.cancelable) e.preventDefault();
-    field.focus({ preventScroll: true });
+    if (!at || Math.hypot(t.clientX - at[0], t.clientY - at[1]) > 10) return;
+    const input = e.target.closest?.(TEXT) ?? e.target.closest?.('label')?.querySelector(TEXT);
+    if (isNumber(input)) {
+      if (e.cancelable) e.preventDefault();
+      startNumber(input);
+    } else if (!input) {
+      // a tap next to the keys puts them away, after the tap has done its work
+      if (dock && !dock.contains(e.target)) setTimeout(() => stopNumber(), 60);
+    } else if (document.activeElement !== input) {
+      if (e.cancelable) e.preventDefault();
+      input.focus({ preventScroll: true });
+    }
   }, { passive: false });
+  // taps that come without a finger (VoiceOver)
+  document.addEventListener('click', (e) => { if (isNumber(e.target)) startNumber(e.target); });
 }
 
 // Only lists scroll. Everything else holds still under the finger, and a
@@ -134,7 +139,8 @@ document.addEventListener('keydown', (e) => {
 // the tap is being handled, but a field that is still sliding gets a stray
 // cursor: a hidden one holds the keyboard until the sheet has arrived.
 export function typeInto(field) {
-  if (!touch || isNumber(field)) return field.focus({ preventScroll: true });
+  if (isNumber(field)) return startNumber(field);
+  if (!touch) return field.focus({ preventScroll: true });
   const sheet = field.closest('dialog');
   const hold = document.createElement('input');
   hold.className = 'kb-hold';
@@ -162,6 +168,7 @@ function enter(el, key) {
   el._fresh = false;
   el.classList.remove('is-fresh');
   el.value = v;
+  caret(el);
   feedback.press();
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -175,17 +182,17 @@ function keys(target) {
     b.tabIndex = -1;
     b.className = 'pad-key';
     if (k === 'del') { b.innerHTML = DEL; b.setAttribute('aria-label', 'Löschen'); } else b.textContent = k;
-    let again = 0;
-    const stop = () => { clearTimeout(again); };
-    // at once under the finger, and the field keeps its focus
-    b.addEventListener('pointerdown', (e) => {
+    let held = 0;
+    const press = () => { const el = target(); if (el) enter(el, k); };
+    // at once under the finger, and nothing else happens with this touch
+    b.addEventListener('touchstart', (e) => {
       e.preventDefault();
-      const el = target();
-      if (!el) return;
-      enter(el, k);
-      if (k === 'del') { const run = () => { enter(el, k); again = setTimeout(run, 90); }; again = setTimeout(run, 420); }
-    });
-    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stop);
+      b.classList.add('is-down');
+      press();
+      if (k === 'del') { const run = () => { press(); held = setTimeout(run, 90); }; held = setTimeout(run, 420); }
+    }, { passive: false });
+    for (const ev of ['touchend', 'touchcancel']) b.addEventListener(ev, () => { clearTimeout(held); b.classList.remove('is-down'); });
+    b.addEventListener('click', press);
     pad.append(b);
   }
   return pad;
@@ -196,17 +203,15 @@ export const numberPad = (el) => { el._inline = true; return touch ? keys(() => 
 
 function openPad(el) {
   const sheet = el.closest('dialog');
-  field = el;
   if (dock?.parentElement !== sheet) {
     closePad(true);
-    field = el;
     dock = document.createElement('div');
     dock.className = 'pad-dock';
     const done = document.createElement('button');
     done.type = 'button';
     done.className = 'pad-done';
     done.textContent = 'Fertig';
-    done.addEventListener('click', () => field?.blur());
+    done.addEventListener('click', () => stopNumber());
     dock.append(done, keys(() => field));
     sheet.append(dock);
   }
@@ -218,10 +223,53 @@ function closePad(keep) {
   if (!dock) return;
   const old = dock;
   dock = null;
-  field = null;
   if (!keep) lift(old.parentElement, 0);
   setTimeout(() => old.remove(), keep ? 0 : 300);
 }
+
+// where the next digit goes, for numbers that start on the left
+const pen = document.createElement('canvas').getContext('2d');
+function caret(el) {
+  const css = getComputedStyle(el);
+  if (css.textAlign === 'right' || css.textAlign === 'end') return;
+  pen.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+  el.style.setProperty('--caret', `${Math.ceil(pen.measureText(el.value).width) + 2}px`);
+}
+
+function leave() {
+  if (!field) return;
+  field.classList.remove('is-typing', 'is-fresh');
+  if (field.value.endsWith(',')) field.value = field.value.slice(0, -1);
+  field = null;
+}
+
+export function startNumber(el) {
+  if (!el._pad) { el.focus({ preventScroll: true }); return; }
+  if (field === el) return;
+  leave();
+  field = el;
+  el._fresh = Boolean(el.value);
+  el.classList.add('is-typing');
+  el.classList.toggle('is-fresh', el._fresh);
+  caret(el);
+  if (!el._inline) openPad(el);
+  // the system keyboard goes
+  if (isText(document.activeElement)) document.activeElement.blur();
+}
+
+export function stopNumber(keep) {
+  leave();
+  closePad(keep);
+}
+
+// a keyboard that is plugged in
+document.addEventListener('keydown', (e) => {
+  if (!field || e.defaultPrevented || e.metaKey || e.ctrlKey || isText(document.activeElement)) return;
+  const k = e.key === 'Backspace' ? 'del' : e.key === '.' ? ',' : e.key;
+  if (KEYS.includes(k)) { e.preventDefault(); enter(field, k); return; }
+  if (e.key !== 'Enter') return;
+  if (field.form) { e.preventDefault(); field.form.requestSubmit(); } else if (dock) { e.preventDefault(); stopNumber(); }
+});
 
 // A field for a number. With a finger it is filled by the keys above, with a
 // mouse it is an ordinary field.
@@ -233,20 +281,8 @@ export function numberInput(props) {
   el.readOnly = touch;
   for (const [k, v] of Object.entries(props)) k.includes('-') ? el.setAttribute(k, v) : (el[k] = v);
   el._pad = touch;
-  el.addEventListener('focus', () => {
-    if (!touch) { setTimeout(() => el.select(), 0); return; }
-    el._fresh = Boolean(el.value);
-    el.classList.add('is-typing');
-    el.classList.toggle('is-fresh', el._fresh);
-    if (!el._inline) openPad(el);
-  });
-  el.addEventListener('blur', () => { el.classList.remove('is-typing', 'is-fresh'); if (el.value.endsWith(',')) el.value = el.value.slice(0, -1); });
-  // a keyboard that is plugged in
-  el.addEventListener('keydown', (e) => {
-    if (!touch) return;
-    const k = e.key === 'Backspace' ? 'del' : e.key === '.' ? ',' : e.key;
-    if (KEYS.includes(k)) { e.preventDefault(); enter(el, k); } else if (e.key === 'Enter' && !el.form) el.blur();
-  });
+  if (touch) el.className = 'is-number';
+  else el.addEventListener('focus', () => setTimeout(() => el.select(), 0));
   return el;
 }
 

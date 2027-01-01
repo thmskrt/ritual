@@ -2,7 +2,7 @@ import { ICON, closePage, closeSheet, createBar, createNumber, createRing, creat
 import { app, changed, habit, watch } from './state.js';
 import { addDays, formatLong, weekdayIndex } from './dates.js';
 import { canChange, isWeekly, progress, setAmount, weekCount, weekKeys } from './days.js';
-import { doseText, nextItem, setItem, takenOn } from './items.js';
+import { UNITS, doseText, nextItem, setItem, takenOn, usualUnit } from './items.js';
 import { bottles, isWater, standIn } from './products.js';
 import { habitIcon } from './icons.js';
 import { picture } from './pictures.js';
@@ -12,7 +12,7 @@ import { editTask } from './edit.js';
 import { findPicture } from './picture-sheet.js';
 import { buildFood } from './food-page.js';
 import { feedback } from './sound.js';
-import { numberInput, numberPad } from './keyboard.js';
+import { numberInput, numberPad, startNumber } from './keyboard.js';
 
 // ── The page of a task ────────────────────────────────────────────────────
 
@@ -96,7 +96,7 @@ function buildCheck(body, get, key) {
 function buildList(body, get, key) {
   const stage = h('div.stage');
   const name = h('h2.big-name');
-  const dose = h('p.big-sub');
+  const dose = h('button.big-sub.is-dose', { onclick: () => { const it = nextItem(get(), key); if (it) doseSheet(it.name, () => get().items.find((x) => x.id === it.id)); } });
   const button = h('button.big-btn');
   const list = h('div.rows.is-small');
   body.append(stage, name, dose, h('div.page-act', button), list);
@@ -169,8 +169,9 @@ function buildList(body, get, key) {
     }
     name.textContent = it?.name ?? 'Alles genommen';
     if (!it && takenWord(t) === 'Erledigt') name.textContent = 'Alles erledigt';
-    dose.textContent = it ? doseText(it.dose) : '';
-    dose.hidden = !dose.textContent;
+    dose.textContent = it ? doseText(it.dose) || 'Menge' : '';
+    dose.hidden = !it;
+    dose.setAttribute('aria-label', `Menge ändern: ${dose.textContent}`);
     button.textContent = it ? takenWord(t) : 'Fertig';
     paintRows([...t.items.filter((x) => !got.has(x.id) && x !== it), ...t.items.filter((x) => got.has(x.id))], { animate });
   };
@@ -237,6 +238,37 @@ function buildAmount(body, get, key, page) {
   };
 }
 
+// how much of it: a tap on "5 g" changes it
+function doseSheet(name, get) {
+  const was = get()?.dose;
+  const input = numberInput({ value: was ? num(was.n).replace(/\./g, '') : '', placeholder: '0', 'aria-label': 'Menge' });
+  const unit = h('select', { 'aria-label': 'Einheit' }, UNITS.map((u) => h('option', { value: u }, u)));
+  unit.value = was?.unit ?? usualUnit(name);
+  const d = openSheet({
+    title: name,
+    build(body) {
+      const save = h('button.big-btn', 'Sichern');
+      save.type = 'submit';
+      body.append(h('form', {
+        onsubmit: (e) => {
+          e.preventDefault();
+          const n = parseNum(input.value);
+          const it = get();
+          if (!(n > 0)) { play(input.parentElement, [{ translate: '-9px 0' }, { translate: '0 0' }], 0.3, 0.7); return; }
+          closeSheet(d);
+          if (!it) return;
+          it.dose = { n: Math.min(n, 1e6), unit: unit.value };
+          feedback.soft();
+          changed();
+        },
+      }, h('div.big-input.is-dose', input, unit), numberPad(input), save));
+    },
+  });
+  fit(input);
+  input.addEventListener('input', () => fit(input));
+  startNumber(input);
+}
+
 function otherAmount(get, key, add) {
   const t = get();
   const input = numberInput({ placeholder: num(t.goal.step), 'aria-label': 'Menge' });
@@ -245,7 +277,7 @@ function otherAmount(get, key, add) {
     build(body) {
       const go = (sign) => {
         const n = parseNum(input.value);
-        if (!(n > 0)) { input.focus(); play(input.parentElement, [{ translate: '-9px 0' }, { translate: '0 0' }], 0.3, 0.7); return; }
+        if (!(n > 0)) { startNumber(input); play(input.parentElement, [{ translate: '-9px 0' }, { translate: '0 0' }], 0.3, 0.7); return; }
         closeSheet(d);
         add(sign * Math.min(n, 1e5));
       };
@@ -260,5 +292,5 @@ function otherAmount(get, key, add) {
   });
   fit(input);
   input.addEventListener('input', () => fit(input));
-  input.focus({ preventScroll: true });
+  startNumber(input);
 }

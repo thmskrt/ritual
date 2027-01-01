@@ -120,14 +120,18 @@ if (topLevel && 'serviceWorker' in navigator && location.protocol.startsWith('ht
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
   }).catch(() => {});
-  // once it has taken over, show it as soon as nothing is open
+  // A new version shows at once while nobody has touched the app yet, and
+  // otherwise as soon as it is put away or opened again.
   let known = Boolean(navigator.serviceWorker.controller);
+  let waiting = false;
+  let touched = false;
+  const show = () => { if (waiting && (document.hidden || !touched) && !document.querySelector('dialog[open]')) location.reload(); };
+  document.addEventListener('pointerdown', () => { touched = true; }, true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) touched = false; show(); });
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!known) { known = true; return; }
-    // never under someone's eyes: when the app is put away, or at the next start
-    const reload = () => { if (document.hidden && !document.querySelector('dialog[open]') && !pagesOpen()) location.reload(); };
-    document.addEventListener('visibilitychange', reload);
-    reload();
+    waiting = true;
+    show();
   });
 }
 

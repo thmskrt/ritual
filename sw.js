@@ -1,5 +1,5 @@
 // Offline shell. Bump VERSION whenever a shipped file changes.
-const VERSION = 'ritual-v45';
+const VERSION = 'ritual-v46';
 // The cut-out for pictures (networks and runtime) is fetched when it is first
 // used and then kept across versions. Change the name when it changes.
 const CUTOUT = 'ritual-cutout-2';
@@ -21,6 +21,7 @@ const SHELL = [
   'js/icons.js',
   'js/items.js',
   'js/digits.js',
+  'js/version.js',
   'js/keyboard.js',
   'js/main.js',
   'js/matte.js',

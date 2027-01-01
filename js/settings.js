@@ -7,6 +7,7 @@ import { clearPictures, exportPictures, importPictures } from './pictures.js';
 import { configureFeedback, feedback } from './sound.js';
 import { forgetKey } from './food-ai.js';
 import { keySheet } from './photo-sheet.js';
+import { VERSION } from './version.js';
 
 // ── Settings ──────────────────────────────────────────────────────────────
 
@@ -68,6 +69,7 @@ export function openSettings() {
           forgetKey();
           location.reload();
         }),
+        h('p.source', `Version ${VERSION}`),
       );
     },
   });

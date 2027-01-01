@@ -21,7 +21,7 @@ npm start   # http://localhost:4173
 npm test
 ```
 
-Auf `localhost` läuft der Service Worker nur mit `?sw` in der Adresse. Bei jeder Veröffentlichung `VERSION` in `sw.js` erhöhen und neue Dateien in `SHELL` eintragen; ändert sich `vendor/cutout/`, auch den Namen `CUTOUT`.
+Auf `localhost` läuft der Service Worker nur mit `?sw` in der Adresse. Bei jeder Veröffentlichung `VERSION` in `sw.js` und `js/version.js` erhöhen und neue Dateien in `SHELL` eintragen; ändert sich `vendor/cutout/`, auch den Namen `CUTOUT`.
 
 Die Seite wird aus dem Branch `gh-pages` veröffentlicht.
 
