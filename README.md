@@ -10,6 +10,7 @@ Live: https://thmskrt.github.io/ritual/
 - **Listen** wie Supplements: das Nächste steht groß oben, mit Menge (2000 I.E., 5 g, 1 Kapsel). Ist es genommen, rückt das folgende nach.
 - **Mengen** wie Wasser: ein Tipp pro Glas. Das eigene Bild füllt sich von Grau zu Farbe, ohne Bild füllt sich die Seite.
 - **Essen**: Protein und Kalorien. Eigene Lebensmittel mit einem Tipp, alles andere über die Suche mit ausgefüllten Nährwerten, oder selbst eingetragen.
+- **Foto-KI** (freiwillig): ein Foto vom Teller, geschätzt von einem Modell bei Anthropic. Braucht einen eigenen API-Schlüssel, der nur auf dem Gerät liegt und nicht in Sicherungen landet.
 - **Bilder**: in der App „Auf Google suchen“, Bild kopieren, einfügen. Der Hintergrund wird auf dem Gerät entfernt.
 - **Verlauf**: jeder Tag als Ring. Gestern lässt sich noch nachtragen.
 
@@ -34,6 +35,7 @@ Die Seite wird aus dem Branch `gh-pages` veröffentlicht.
 | `js/today.js`, `js/task.js`, `js/food-page.js`, `js/history.js` | die Seiten |
 | `js/edit.js`, `js/picture-sheet.js`, `js/settings.js` | Bearbeiten, Bild suchen und einfügen, Einstellungen |
 | `js/ui.js`, `js/view.js`, `js/spring.js`, `js/sound.js` | Ringe, Balken, Füllstände, Seiten, Blätter, Gesten, Federn, Töne |
+| `js/food-ai.js`, `js/photo-sheet.js` | Essen vom Foto schätzen, Schlüssel |
 | `js/cutout.js`, `js/cutout-worker.js`, `js/matte.js`, `js/pictures.js` | Freistellen und Ablage der Bilder (IndexedDB) |
 
 ## Freistellen
@@ -42,10 +44,11 @@ Ein kleines Netz (U²-Net p, 5 MB) schätzt, wo das Produkt ist. Die Kante zieht
 
 ## Daten
 
-Alles liegt im Browser (`localStorage`, `IndexedDB`) und lässt sich in den Einstellungen sichern und laden. Die Produktsuche schickt nur das Suchwort an [Open Food Facts](https://openfoodfacts.org).
+Alles liegt im Browser (`localStorage`, `IndexedDB`) und lässt sich in den Einstellungen sichern und laden. Die Produktsuche schickt nur das Suchwort an [Open Food Facts](https://openfoodfacts.org), die Foto-KI das verkleinerte Foto an Anthropic.
 
 ## Lizenzen Dritter
 
 - Nährwerte aus der Produktsuche: Open Food Facts, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)
 - Schrift Nunito: SIL Open Font License (`fonts/LICENSE-nunito.txt`); auf Apple-Geräten wird SF Pro Rounded des Systems genutzt
+- Anthropic SDK 1.25.0, gebündelt mit `esbuild --bundle --format=esm --minify --target=safari16`: Apache 2.0 (`vendor/anthropic/`)
 - onnxruntime-web: MIT, U²-Net und Silueta: Apache 2.0 (`vendor/cutout/`)

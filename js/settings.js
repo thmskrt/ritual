@@ -5,6 +5,8 @@ import { seedLists } from './items.js';
 import { migrate } from './migrate.js';
 import { clearPictures, exportPictures, importPictures } from './pictures.js';
 import { configureFeedback, feedback } from './sound.js';
+import { forgetKey } from './food-ai.js';
+import { keySheet } from './photo-sheet.js';
 
 // ── Settings ──────────────────────────────────────────────────────────────
 
@@ -57,11 +59,13 @@ export function openSettings() {
         h('div.fields',
           h('button.field', { onclick: exportAll }, h('span', 'Sicherung speichern')),
           h('button.field', { onclick: () => file.click() }, h('span', 'Sicherung laden'))),
-        h('p.source', 'Alles bleibt auf diesem Gerät. Nur die Produktsuche fragt Open Food Facts (ODbL).'),
+        h('div.fields', h('button.field', { onclick: keySheet }, h('span', 'Foto-KI fürs Essen'))),
+        h('p.source', 'Alles bleibt auf diesem Gerät. Nur die Produktsuche fragt Open Food Facts (ODbL), und Essensfotos gehen zum Schätzen an Anthropic.'),
         file,
         sureButton('Alles löschen', 'Wirklich alles löschen?', async () => {
           await clearPictures();
           clear();
+          forgetKey();
           location.reload();
         }),
       );

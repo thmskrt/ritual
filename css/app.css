@@ -380,6 +380,19 @@ h1 { font-size: 35px; line-height: 42px; font-weight: 800; letter-spacing: -0.02
 .how li::before { content: counter(n); flex: none; width: 27px; height: 27px; border-radius: 50%; background: #29292c; color: #fff; font-size: 15px; font-weight: 700; display: grid; place-items: center; }
 .pic-result .switch { border-radius: 24px; background: #212124; margin: 6px 0 16px; }
 
+/* plate */
+.btn-camera svg { display: block; width: 25px; height: 25px; }
+.is-photo-btn { margin-bottom: 8px; }
+.pic-frame.is-plate { height: 200px; border-radius: 24px; overflow: hidden; }
+.pic-frame.is-plate img { width: 100%; height: 200px; object-fit: cover; border-radius: 24px; }
+.is-plate ~ .facts { margin: 4px 0 10px; }
+.is-plate-list { margin: 8px 0 18px; }
+.is-plate-list .row { min-height: 72px; }
+.is-plate-list .row-text b { font-size: 18px; line-height: 22px; font-weight: 600; }
+.is-plate-list .row-text small { font-size: 15px; line-height: 20px; }
+.grams { flex: none; display: flex; align-items: center; gap: 4px; height: 42px; margin-left: 10px; padding: 0 14px; border-radius: 21px; background: #29292c; color: var(--dim); }
+.grams input { width: 46px; text-align: right; color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+
 /* ── History ───────────────────────────────────────────────────────────── */
 
 .weekdays, .month { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; }
