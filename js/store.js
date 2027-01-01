@@ -1,5 +1,5 @@
 import { isValidKey, todayKey } from './dates.js';
-import { MAX_ITEMS } from './items.js';
+import { MAX_ITEMS, UNITS } from './items.js';
 
 const KEY = 'ritual.state.v1';
 
@@ -10,6 +10,10 @@ export function blankState(today = todayKey()) {
     profile: { name: '', since: today },
     settings: { sound: true, haptics: true },
     habits: [],
+    // the person's own foods (js/foods.js)
+    foods: [],
+    // version of the one-time changes in js/migrate.js
+    look: 2,
     // lists have been offered to older rituals (js/items.js)
     lists: true,
     // highest tier already celebrated, so a ceremony plays once per climb
@@ -87,12 +91,35 @@ export function newId() {
 
 const positive = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 
+const text = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+const amount = (v, max = 1e5) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(v, max) : 0);
+
+const dose = (d) => (d && positive(d.n) && UNITS.includes(d.unit) ? { dose: { n: Math.min(d.n, 1e6), unit: d.unit } } : {});
+
+function foods(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : [])
+    .filter((f) => f && typeof f.id === 'string' && f.id && text(f.name, 60) && positive(f.base) && positive(f.portion) && !seen.has(f.id) && seen.add(f.id))
+    .map((f) => ({
+      id: f.id, key: text(f.key, 80), name: text(f.name, 60), brand: text(f.brand, 40), kcal: amount(f.kcal), protein: amount(f.protein),
+      base: f.base, unit: text(f.unit, 12) || 'g', portion: f.portion, label: text(f.label, 30),
+    }))
+    .slice(0, 300);
+}
+
+const eaten = (e) => Object.fromEntries(Object.entries(e ?? {})
+  .filter(([k, v]) => isValidKey(k) && Array.isArray(v))
+  .map(([k, v]) => [k, v.filter((x) => x && text(x.name, 60)).map((x) => ({
+    id: text(x.id, 40) || newId(), food: text(x.food, 40), name: text(x.name, 60), q: amount(x.q), unit: text(x.unit, 12), protein: amount(x.protein), kcal: amount(x.kcal), at: text(x.at, 5),
+  }))]));
+
 // What a ritual may carry beyond its checks: a symbol, and a daily amount
 // to reach (target, how much one tap adds, the unit) with the amounts kept, or
 // a list to take one after the other (js/items.js).
 function extras(h) {
   const out = {};
   if (typeof h.icon === 'string' && /^[a-z]{2,16}$/.test(h.icon)) out.icon = h.icon;
+  Object.assign(out, dose(h.dose));
   const g = h.goal;
   if (g && positive(g.target) && positive(g.step)) {
     out.goal = {
@@ -100,6 +127,12 @@ function extras(h) {
       step: Math.min(g.step, 1e6),
       unit: typeof g.unit === 'string' ? g.unit.trim().slice(0, 12) : '',
     };
+    if (text(g.label, 16)) out.goal.label = text(g.label, 16);
+    if (h.food === true) {
+      out.food = true;
+      out.eaten = eaten(h.eaten);
+      if (positive(h.kcal)) out.kcal = Math.min(h.kcal, 2e4);
+    }
     out.amount = Object.fromEntries(
       Object.entries(h.amount ?? {}).filter(([k, v]) => isValidKey(k) && positive(v)),
     );
@@ -107,7 +140,7 @@ function extras(h) {
     const seen = new Set();
     const items = h.items
       .filter((it) => it && typeof it.name === 'string' && it.name.trim())
-      .map((it) => ({ id: typeof it.id === 'string' && it.id ? it.id : newId(), name: it.name.trim().slice(0, 60) }))
+      .map((it) => ({ id: typeof it.id === 'string' && it.id ? it.id : newId(), name: it.name.trim().slice(0, 60), ...dose(it.dose) }))
       .filter((it) => !seen.has(it.id) && seen.add(it.id))
       .slice(0, MAX_ITEMS);
     if (items.length) {
@@ -118,6 +151,8 @@ function extras(h) {
           .map(([k, v]) => [k, v.filter((id) => seen.has(id))]),
       );
     }
+  } else if (Number.isInteger(h.week) && h.week >= 1 && h.week <= 7) {
+    out.week = h.week;
   }
   return out;
 }
@@ -154,6 +189,8 @@ export function sanitize(input) {
       haptics: input.settings?.haptics !== false,
     },
     habits,
+    foods: foods(input.foods),
+    look: input.look === 2 ? 2 : 1,
     lists: input.lists === true,
     ack: {
       card: Number.isInteger(input.ack?.card) ? input.ack.card : 0,

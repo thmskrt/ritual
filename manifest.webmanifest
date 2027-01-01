@@ -1,7 +1,7 @@
 {
   "name": "Ritual",
   "short_name": "Ritual",
-  "description": "Tägliche Rituale. Eine Karte, die mit Ihrer Serie aufsteigt.",
+  "description": "Was heute fertig sein soll: Supplements, Wasser, Protein, Training.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

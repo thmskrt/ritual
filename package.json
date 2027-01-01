@@ -2,7 +2,7 @@
   "name": "ritual",
   "version": "1.0.0",
   "private": true,
-  "description": "Ein Habit-Tracker mit Statuskarte.",
+  "description": "Ein Habit-Tracker mit den eigenen Produkten.",
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 4173",

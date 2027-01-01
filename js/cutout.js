@@ -54,11 +54,12 @@ let worker = null;
 let seq = 0;
 const waiting = new Map();
 
-function ask(msg, transfer) {
+function ask(msg, transfer, onMore) {
   if (!worker) {
     worker = new Worker(new URL('./cutout-worker.js', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       const w = waiting.get(data.id);
+      if (data.more) return w?.onMore?.();
       waiting.delete(data.id);
       data.error ? w?.reject(new Error(data.error)) : w?.resolve(data);
     };
@@ -70,14 +71,15 @@ function ask(msg, transfer) {
   }
   return new Promise((resolve, reject) => {
     const id = ++seq;
-    waiting.set(id, { resolve, reject });
+    waiting.set(id, { resolve, reject, onMore });
     worker.postMessage({ id, ...msg }, transfer);
   });
 }
 
 // { orig, cut } as blobs; cut is null when no object could be made out.
-// `offline` is set when the cut-out could not be loaded.
-export async function prepare(blob) {
+// `failed` is set when the cut-out could not be loaded. onMore() is called when
+// the large network is needed, which takes longer the first time.
+export async function prepare(blob, onMore) {
   const c = await decode(blob);
   const ctx = c.getContext('2d', { willReadFrequently: true });
   const data = ctx.getImageData(0, 0, c.width, c.height);
@@ -99,7 +101,7 @@ export async function prepare(blob) {
     sx.drawImage(flat, 0, 0, 320, 320);
     const small = sx.getImageData(0, 0, 320, 320).data;
     const px = fx.getImageData(0, 0, c.width, c.height).data;
-    const res = await ask({ px, small, w: c.width, h: c.height }, [px.buffer, small.buffer]);
+    const res = await ask({ px, small, w: c.width, h: c.height }, [px.buffer, small.buffer], onMore);
     if (!res.box) return { orig, cut: null };
     ctx.putImageData(new ImageData(new Uint8ClampedArray(res.px.buffer), c.width, c.height), 0, 0);
     return { orig, cut: await keepAlpha(crop(c, res.box)) };
