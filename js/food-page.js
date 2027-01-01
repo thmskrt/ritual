@@ -256,6 +256,7 @@ function foodForm({ food, name = '', done }) {
   const k = numberInput({ value: f ? num(Math.round(f.kcal * per)) : '', placeholder: '0' });
   const d = openSheet({
     title: f ? 'Werte ändern' : 'Selbst eintragen',
+    cls: '.is-high',
     build(body) {
       const save = h('button.big-btn', f ? 'Sichern' : 'Gegessen');
       const check = () => { save.disabled = !n.value.trim() || !(parseNum(p.value) >= 0 || parseNum(k.value) >= 0); };

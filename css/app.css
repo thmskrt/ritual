@@ -272,7 +272,7 @@ h1 { font-size: 35px; line-height: 42px; font-weight: 800; letter-spacing: -0.02
 
 .sheet {
   position: fixed;
-  inset: auto 0 var(--kb, 0px);
+  inset: auto 0 calc(var(--kb, 0px) - var(--vt, 0px));
   width: 100%;
   max-width: 480px;
   max-height: calc(100% - var(--top) - 12px - var(--kb, 0px));
@@ -289,7 +289,7 @@ h1 { font-size: 35px; line-height: 42px; font-weight: 800; letter-spacing: -0.02
 }
 .sheet[open] { display: flex; }
 .sheet::after { content: ''; position: absolute; top: calc(100% - 1px); left: 0; right: 0; height: 100vh; background: inherit; }
-.sheet.is-high { top: calc(var(--top) + 12px); height: auto; }
+.sheet.is-high { top: calc(var(--top) + 12px + var(--vt, 0px)); height: auto; }
 .sheet.has-kb .sheet-body { padding-bottom: 16px; }
 .sheet::backdrop { background: rgb(0 0 0 / 0.62); animation: dim 0.3s; transition: opacity 0.3s; }
 .sheet.is-closing::backdrop { opacity: 0; }

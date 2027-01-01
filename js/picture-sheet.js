@@ -17,6 +17,7 @@ export function findPicture(id, name) {
   let rec = null;
   const d = openSheet({
     title: 'Bild',
+    cls: '.is-high',
     build(body) {
       const frame = h('div.pic-frame');
       const say = h('p.note', { role: 'status' });
