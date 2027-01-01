@@ -123,6 +123,7 @@ export function keySheet() {
   const input = textInput({ className: 'is-secret', placeholder: 'sk-ant-…', 'aria-label': 'Schlüssel', autocapitalize: 'off' });
   const d = openSheet({
     title: 'Foto-KI',
+    cls: '.is-high',
     build(body) {
       const say = h('p.note', { role: 'status' });
       const save = h('button.big-btn.is-quiet', { disabled: true }, 'Schlüssel sichern');

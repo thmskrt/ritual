@@ -1,5 +1,5 @@
 // Offline shell. Bump VERSION whenever a shipped file changes.
-const VERSION = 'ritual-v44';
+const VERSION = 'ritual-v45';
 // The cut-out for pictures (networks and runtime) is fetched when it is first
 // used and then kept across versions. Change the name when it changes.
 const CUTOUT = 'ritual-cutout-2';

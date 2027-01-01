@@ -21,16 +21,22 @@ let liftedBy = 0;
 let known = 0; // how high the keyboard was last time
 
 function lift(sheet, px) {
-  if (lifted && lifted !== sheet) { lifted.style.removeProperty('--kb'); lifted.classList.remove('has-kb'); }
+  if (lifted && lifted !== sheet) { lifted.style.removeProperty('--kb'); lifted.style.removeProperty('--vt'); lifted.classList.remove('has-kb'); }
   lifted = px > 0 ? sheet : null;
   liftedBy = px;
   if (!sheet) return;
   px > 0 ? sheet.style.setProperty('--kb', `${Math.round(px)}px`) : sheet.style.removeProperty('--kb');
+  if (!px) sheet.style.removeProperty('--vt');
   sheet.classList.toggle('has-kb', px > 0);
 }
 export const keyboardHeight = (sheet) => (sheet === lifted ? liftedBy : 0);
 
-const covered = () => (vv ? Math.max(0, document.documentElement.clientHeight - vv.height - vv.offsetTop) : 0);
+// Only the heights count. iOS also pushes the view up while the keyboard
+// opens, and that must not look as if there were less keyboard.
+const covered = () => {
+  const px = vv ? document.documentElement.clientHeight - vv.height * vv.scale : 0;
+  return px > 80 ? px : 0;
+};
 
 // the field stays visible inside what scrolls around it, and only that moves
 export function reveal(el) {
@@ -42,18 +48,36 @@ export function reveal(el) {
   box.scrollBy({ top: r.top - a.top - (a.height - r.height) / 2, behavior: 'smooth' });
 }
 
+// once the sheet has its new size
+const showSoon = (el) => setTimeout(() => { if (document.activeElement === el) reveal(el); }, 300);
+
+let again = [];
 function settle() {
+  again.forEach(clearTimeout);
+  measure();
+  // iOS reports the keyboard once and keeps moving things afterwards
+  again = [120, 350].map((ms) => setTimeout(measure, ms)).concat(setTimeout(() => measure(true), 700));
+}
+
+function measure(last) {
   const el = document.activeElement;
   // whatever the browser pushed away comes back
-  if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
-  if (isNumber(el) && dock) return;
+  if (window.scrollX || window.scrollY || vv?.offsetTop) window.scrollTo(0, 0);
   const px = isText(el) ? covered() : 0;
-  lift(el?.closest?.('dialog') ?? lifted, px > 80 ? px : 0);
-  if (isText(el)) known = px > 80 ? px : 0;
-  if (px > 80) setTimeout(() => { if (document.activeElement === el) reveal(el); }, 300);
+  if (!(isNumber(el) && dock)) {
+    const grew = px && px !== liftedBy;
+    if (isText(el)) known = px;
+    lift(el?.closest?.('dialog') ?? lifted, px);
+    if (grew) showSoon(el);
+  }
+  // and if it does not come back, the sheet goes along
+  const off = last && px ? Math.round(vv.offsetTop) : 0;
+  if (!lifted) return;
+  if (off) lifted.style.setProperty('--vt', `${off}px`);
+  else if (!vv?.offsetTop) lifted.style.removeProperty('--vt');
 }
 vv?.addEventListener('resize', settle);
-vv?.addEventListener('scroll', () => { if (window.scrollY || vv.offsetTop) settle(); });
+vv?.addEventListener('scroll', () => measure());
 
 document.addEventListener('focusin', (e) => {
   if (isNumber(e.target)) return;
@@ -61,8 +85,8 @@ document.addEventListener('focusin', (e) => {
   const swap = dock && known && isText(e.target);
   const sheet = dock?.parentElement;
   closePad(swap);
-  if (swap) lift(sheet, known);
-  else if (isText(e.target) && covered() > 80) settle();
+  if (swap) { lift(sheet, known); showSoon(e.target); }
+  else if (isText(e.target)) settle();
 });
 document.addEventListener('focusout', () => setTimeout(() => {
   const el = document.activeElement;
@@ -187,7 +211,7 @@ function openPad(el) {
     sheet.append(dock);
   }
   lift(sheet, dock.offsetHeight);
-  setTimeout(() => { if (document.activeElement === el) reveal(el); }, 300);
+  showSoon(el);
 }
 
 function closePad(keep) {
