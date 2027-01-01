@@ -1,4 +1,4 @@
-import { $, closePage, createRing, h, isPressed, pagesOpen, play, toast } from './ui.js';
+import { $, closePage, createRing, h, pagesOpen, play, toast } from './ui.js';
 import { app, changed, repaint, watch } from './state.js';
 import { blankState, load, newId, save } from './store.js';
 import { seedLists } from './items.js';
@@ -124,10 +124,9 @@ if (topLevel && 'serviceWorker' in navigator && location.protocol.startsWith('ht
   let known = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!known) { known = true; return; }
-    const reload = () => {
-      if (document.querySelector('dialog[open]') || pagesOpen() || isPressed() || !$('#welcome').hidden) setTimeout(reload, 1000);
-      else location.reload();
-    };
+    // never under someone's eyes: when the app is put away, or at the next start
+    const reload = () => { if (document.hidden && !document.querySelector('dialog[open]') && !pagesOpen()) location.reload(); };
+    document.addEventListener('visibilitychange', reload);
     reload();
   });
 }

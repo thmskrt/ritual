@@ -34,6 +34,7 @@ Die Seite wird aus dem Branch `gh-pages` veröffentlicht.
 | `js/days.js`, `js/items.js`, `js/foods.js` | Regeln für Tage und Wochen, Listen, Lebensmittel (ohne Oberfläche, mit Tests) |
 | `js/today.js`, `js/task.js`, `js/food-page.js`, `js/history.js` | die Seiten |
 | `js/edit.js`, `js/picture-sheet.js`, `js/settings.js` | Bearbeiten, Bild suchen und einfügen, Einstellungen |
+| `js/keyboard.js`, `js/digits.js` | Textfelder: das Blatt steht auf der Tastatur, Zahlen haben eigene Tasten |
 | `js/ui.js`, `js/view.js`, `js/spring.js`, `js/sound.js` | Ringe, Balken, Füllstände, Seiten, Blätter, Gesten, Federn, Töne |
 | `js/food-ai.js`, `js/photo-sheet.js` | Essen vom Foto schätzen, Schlüssel |
 | `js/cutout.js`, `js/cutout-worker.js`, `js/matte.js`, `js/pictures.js` | Freistellen und Ablage der Bilder (IndexedDB) |

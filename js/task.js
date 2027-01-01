@@ -12,6 +12,7 @@ import { editTask } from './edit.js';
 import { findPicture } from './picture-sheet.js';
 import { buildFood } from './food-page.js';
 import { feedback } from './sound.js';
+import { numberInput, numberPad } from './keyboard.js';
 
 // ── The page of a task ────────────────────────────────────────────────────
 
@@ -238,7 +239,7 @@ function buildAmount(body, get, key, page) {
 
 function otherAmount(get, key, add) {
   const t = get();
-  const input = h('input', { type: 'text', inputMode: 'decimal', placeholder: num(t.goal.step), 'aria-label': 'Menge', autocomplete: 'off' });
+  const input = numberInput({ placeholder: num(t.goal.step), 'aria-label': 'Menge' });
   const d = openSheet({
     title: 'Andere Menge',
     build(body) {
@@ -250,6 +251,7 @@ function otherAmount(get, key, add) {
       };
       const form = h('form', { onsubmit: (e) => { e.preventDefault(); go(1); } },
         h('label.big-input', input, h('span', unitText(t.goal.unit))),
+        numberPad(input),
         h('button.big-btn', { type: 'submit' }, 'Hinzufügen'),
         h('button.text-btn', { onclick: () => go(-1) }, 'Abziehen'));
       form.querySelector('.big-btn').type = 'submit';

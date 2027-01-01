@@ -7,7 +7,8 @@ import { newId } from './store.js';
 import { isWater, standIn } from './products.js';
 import { habitIcon } from './icons.js';
 import { visual } from './view.js';
-import { field, textInput } from './food-page.js';
+import { field } from './food-page.js';
+import { numberInput, reveal, textInput, typeInto } from './keyboard.js';
 import { findPicture } from './picture-sheet.js';
 import { remove } from './today.js';
 import { feedback } from './sound.js';
@@ -51,7 +52,7 @@ function stepper(value, min, max, onchange) {
 const usualUnit = (name) => (/d3|vitamin[- ]?[ade]\b|\bk2/i.test(name) ? 'I.E.' : /kreatin|creatin|eaa|bcaa|essentials|pulver|kollagen|glycin/i.test(name) ? 'g' : /komplex|multi|omega|probio/i.test(name) ? 'Kapsel' : /minoxidil|serum|öl/i.test(name) ? 'ml' : /b12|folat|selen|jod/i.test(name) ? 'µg' : 'mg');
 
 function doseFields(dose, { compact = false, name = '' } = {}) {
-  const n = textInput({ inputMode: 'decimal', value: dose ? num(dose.n).replace(/\./g, '') : '', placeholder: 'Menge', 'aria-label': 'Menge' });
+  const n = numberInput({ value: dose ? num(dose.n).replace(/\./g, '') : '', placeholder: 'Menge', 'aria-label': 'Menge' });
   const unit = h('select', { 'aria-label': 'Einheit' }, UNITS.map((u) => h('option', { value: u }, u)));
   unit.value = dose?.unit ?? usualUnit(name);
   return {
@@ -71,19 +72,19 @@ export function editTask(task) {
   const name = textInput({ value: t?.name ?? '', maxLength: 60, placeholder: 'z. B. Lesen' });
 
   // amount
-  const target = textInput({ inputMode: 'decimal', value: t?.goal && !t.food ? num(t.goal.target) : '', placeholder: '3' });
+  const target = numberInput({ value: t?.goal && !t.food ? num(t.goal.target) : '', placeholder: '3' });
   const unit = textInput({ value: t?.goal && !t.food ? t.goal.unit : '', maxLength: 12, placeholder: 'l, Seiten, Minuten' });
-  const step = textInput({ inputMode: 'decimal', value: t?.goal && !t.food ? num(t.goal.step) : '', placeholder: '0,3' });
+  const step = numberInput({ value: t?.goal && !t.food ? num(t.goal.step) : '', placeholder: '0,3' });
   const label = textInput({ value: t?.goal?.label ?? '', maxLength: 16, placeholder: 'z. B. Glas' });
   // food
-  const protein = textInput({ inputMode: 'decimal', value: t?.food ? num(t.goal.target) : '150', placeholder: '150' });
-  const kcal = textInput({ inputMode: 'decimal', value: t?.kcal ? num(t.kcal) : '', placeholder: 'ohne Ziel' });
+  const protein = numberInput({ value: t?.food ? num(t.goal.target) : '150', placeholder: '150' });
+  const kcal = numberInput({ value: t?.kcal ? num(t.kcal) : '', placeholder: 'ohne Ziel' });
   const dose = doseFields(t?.dose, { name: t?.name });
 
   // list
   const rows = h('div.edit-items');
   const make = (it) => {
-    const label_ = textInput({ value: it.name, maxLength: 60, 'aria-label': 'Name' });
+    const label_ = textInput({ value: it.name, maxLength: 60, 'aria-label': 'Bezeichnung' });
     const d = doseFields(it.dose, { compact: true, name: it.name });
     const pic = h('span.row-pic');
     const el = h('div.edit-item', pic, h('span.edit-main', label_, d.el), h('button.row-x', { 'aria-label': 'Entfernen', html: ICON.close, onclick: () => { el.remove(); check(); } }), h('span.grip', { html: ICON.grip }));
@@ -104,7 +105,7 @@ export function editTask(task) {
     more.value = '';
     check();
   };
-  more.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addMore(); } });
+  more.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addMore(); requestAnimationFrame(() => reveal(more)); } });
   more.addEventListener('blur', addMore);
   const readItems = () => [...rows.children].map((r) => r._get()).filter(Boolean);
 
@@ -170,7 +171,7 @@ export function editTask(task) {
       return watch(paintPic);
     },
   });
-  if (!t) name.focus({ preventScroll: true });
+  if (!t) typeInto(name);
 
   function store() {
     check();

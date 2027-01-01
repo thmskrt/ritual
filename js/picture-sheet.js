@@ -4,6 +4,7 @@ import { picture, removePicture, savePicture } from './pictures.js';
 import { fromClipboard, prepare } from './cutout.js';
 import { searchTerm, searchURL } from './products.js';
 import { feedback } from './sound.js';
+import { textInput } from './keyboard.js';
 
 // ── A picture from Google ─────────────────────────────────────────────────
 // Search, copy, come back, paste. The background goes away by itself.
@@ -12,8 +13,7 @@ let current = null; // the open sheet, for ⌘V
 export const pasteInto = (blob) => current?.(blob);
 
 export function findPicture(id, name) {
-  const query = h('input', { type: 'search', value: searchTerm(name), 'aria-label': 'Suchwort', autocomplete: 'off', enterKeyHint: 'search' });
-  query.setAttribute('autocorrect', 'off');
+  const query = textInput({ value: searchTerm(name), 'aria-label': 'Suchwort', enterKeyHint: 'search' });
   let rec = null;
   const d = openSheet({
     title: 'Bild',

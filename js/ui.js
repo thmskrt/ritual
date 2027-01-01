@@ -1,5 +1,6 @@
 import { Spring, MOTION, springEasing } from './spring.js';
 import { feedback } from './sound.js';
+import { keyboardHeight } from './keyboard.js';
 
 // ── Small helpers ─────────────────────────────────────────────────────────
 
@@ -67,20 +68,34 @@ const pressSpring = (el) => (el._press ??= new Spring(1, {
   precision: 0.0005,
   onUpdate: (v) => { el.style.scale = Math.abs(v - 1) < 0.0005 ? '' : v.toFixed(4); },
 }));
-const release = () => {
+let wait = 0;
+const giveWay = (el) => pressSpring(el).config(0.2, 0).to(el.matches('.row-main, .row, .big-btn') ? 0.975 : 0.92);
+const release = (e) => {
   if (!pressed) return;
-  pressSpring(pressed).config(0.42, 0.28).to(1);
+  const el = pressed;
   pressed = null;
+  // a quick tap is still seen, the start of a scroll is not
+  if (wait) {
+    clearTimeout(wait);
+    wait = 0;
+    if (e.type !== 'pointerup') return;
+    giveWay(el);
+    setTimeout(() => pressSpring(el).config(0.42, 0.28).to(1), 70);
+    return;
+  }
+  pressSpring(el).config(0.42, 0.28).to(1);
 };
 document.addEventListener('pointerdown', (e) => {
   const el = e.target.closest(PRESSABLE);
   if (!el || el.disabled || el.closest('.no-press')) return;
   pressed = el;
-  pressSpring(el).config(0.2, 0).to(el.matches('.row-main, .big-btn') ? 0.975 : 0.92);
+  // in a list the finger may be about to scroll
+  if (e.pointerType === 'touch' && el.closest('.screen, .page-body, .sheet-body') && !el.matches('.big-btn, .plus')) wait = setTimeout(() => { wait = 0; giveWay(el); }, 60);
+  else giveWay(el);
 }, { passive: true });
 document.addEventListener('pointerup', release, { passive: true });
 document.addEventListener('pointercancel', release, { passive: true });
-export const isPressed = () => Boolean(pressed);
+
 
 // A number that runs to its new value.
 export function createNumber(el, format = (v) => num(Math.round(v), 0)) {
@@ -415,6 +430,8 @@ export function openSheet({ title, left, right, build, cls = '' }) {
   d.addEventListener('pointerdown', (e) => { d._onBackdrop = e.target === d; });
   d.addEventListener('click', (e) => { if (e.target === d && d._onBackdrop) closeSheet(d); });
   d._stop = build(body, d);
+  // a field below must not get the keyboard back when this one closes
+  if (document.activeElement?.matches?.('input')) document.activeElement.blur();
   d.showModal();
   sp.set(d.offsetHeight);
   sp.to(0);
@@ -424,11 +441,12 @@ export function openSheet({ title, left, right, build, cls = '' }) {
 
 export function closeSheet(d, velocity = 0) {
   if (!d?.open || d._closeAt) return;
+  const far = d.offsetHeight + keyboardHeight(d);
   document.activeElement?.blur?.();
-  d._closeAt = d.offsetHeight;
+  d._closeAt = far;
   d.classList.add('is-closing');
   if (reduceMotion.matches) return d._finish();
-  d._spring.config(0.36, 0).to(d.offsetHeight + 24, velocity);
+  d._spring.config(0.36, 0).to(far + 24, velocity);
 }
 
 function dragDown(d) {
