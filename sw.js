@@ -1,5 +1,5 @@
 // Offline shell. Bump VERSION whenever a shipped file changes.
-const VERSION = 'ritual-v43';
+const VERSION = 'ritual-v44';
 // The cut-out for pictures (networks and runtime) is fetched when it is first
 // used and then kept across versions. Change the name when it changes.
 const CUTOUT = 'ritual-cutout-2';
@@ -20,6 +20,8 @@ const SHELL = [
   'js/history.js',
   'js/icons.js',
   'js/items.js',
+  'js/digits.js',
+  'js/keyboard.js',
   'js/main.js',
   'js/matte.js',
   'js/migrate.js',
@@ -69,8 +71,8 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Network first so updates arrive, asking the server every time whether a file
-// changed; the cache answers when offline.
+// The version on the device answers at once, like an installed app. A newer one
+// is fetched as a whole in the background (install, above) and takes over.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   if (e.request.url.includes('/vendor/cutout/')) {
@@ -85,13 +87,14 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
+  const url = e.request.mode === 'navigate' ? 'index.html' : e.request;
   e.respondWith(
-    fetch(e.request, { cache: 'no-cache' })
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put(e.request, copy));
-        return res;
-      })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match('index.html'))),
+    caches.open(VERSION).then(async (c) => {
+      const kept = await c.match(url);
+      if (kept) return kept;
+      const res = await fetch(e.request);
+      if (res.ok) c.put(e.request, res.clone());
+      return res;
+    }),
   );
 });

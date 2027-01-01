@@ -2,6 +2,7 @@ import { ICON, closeSheet, h, num, openSheet, parseNum, play, sureButton, toast 
 import { app, changed } from './state.js';
 import { eat, kcalOf, proteinOf } from './foods.js';
 import { newId } from './store.js';
+import { numberInput, textInput } from './keyboard.js';
 import { shrink } from './cutout.js';
 import { estimate, explain, forgetKey, hasKey, saveKey } from './food-ai.js';
 import { celebrate, todayScore } from './today.js';
@@ -57,9 +58,8 @@ function photoSheet(get, key, file, after) {
       const row = (food) => {
         const r = { food, q: food.portion };
         const sub = h('small');
-        const input = h('input', { type: 'text', inputMode: 'decimal', value: num(food.portion), 'aria-label': `Menge ${food.name}`, autocomplete: 'off' });
+        const input = numberInput({ value: num(food.portion), 'aria-label': `Menge ${food.name}` });
         const show = () => { sub.textContent = r.q > 0 ? `${num(proteinOf(food, r.q), 0)}\u00a0g Protein · ${num(kcalOf(food, r.q))}\u00a0kcal` : 'Menge fehlt'; };
-        input.addEventListener('focus', () => setTimeout(() => input.select(), 0));
         input.addEventListener('input', () => { r.q = Math.min(parseNum(input.value) || 0, 5000); show(); paint(); });
         r.el = h('div.row', h('span.row-text', h('b', food.name), sub), h('label.grams', input, h('span', food.unit)),
           h('button.row-x', { 'aria-label': `${food.name} entfernen`, html: ICON.close, onclick: () => { rows = rows.filter((x) => x !== r); r.el.remove(); feedback.uncheck(); paint(); } }));
@@ -120,7 +120,7 @@ function photoSheet(get, key, file, after) {
 // ── The person's key ──────────────────────────────────────────────────────
 
 export function keySheet() {
-  const input = h('input', { type: 'password', placeholder: 'sk-ant-…', 'aria-label': 'Schlüssel', autocomplete: 'off', spellcheck: false });
+  const input = textInput({ className: 'is-secret', placeholder: 'sk-ant-…', 'aria-label': 'Schlüssel', autocapitalize: 'off' });
   const d = openSheet({
     title: 'Foto-KI',
     build(body) {

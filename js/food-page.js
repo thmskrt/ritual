@@ -2,6 +2,7 @@ import { ICON, closeSheet, createBar, createNumber, fit, h, num, openSheet, pars
 import { app, changed } from './state.js';
 import { BUILT_IN, asOwn, eat, eatenOn, kcalOf, kcalOn, match, proteinOf, searchIn, searchOnline, uneat } from './foods.js';
 import { newId } from './store.js';
+import { numberInput, numberPad, textInput, typeInto } from './keyboard.js';
 import { keyed, visual, visualKey } from './view.js';
 import { celebrate, todayScore } from './today.js';
 import { findPicture } from './picture-sheet.js';
@@ -120,8 +121,7 @@ const known = (f) => app.state.foods.find((x) => x === f || (f.key && x.key === 
 function portionSheet(get, key, food, after) {
   const mine = known(food);
   const f = mine ?? food;
-  const input = h('input', { type: 'text', inputMode: 'decimal', value: num(f.portion), 'aria-label': 'Menge', autocomplete: 'off' });
-  input.addEventListener('focus', () => setTimeout(() => input.select(), 0));
+  const input = numberInput({ value: num(f.portion), 'aria-label': 'Menge' });
   const protein = h('b');
   const kcal = h('b');
   const d = openSheet({
@@ -141,7 +141,7 @@ function portionSheet(get, key, food, after) {
       const sizes = new Map([[f.portion / 2, 'Halbe'], [f.portion, f.label || 'Portion'], [f.portion * 2, 'Doppelte']]);
       if (f.pack && !sizes.has(f.pack)) sizes.set(f.pack, 'Packung');
       const chips = h('div.chips', [...sizes].map(([n, text]) => {
-        const b = h('button', { onclick: () => { input.value = num(n); feedback.soft(); paint(); } }, text);
+        const b = h('button', { onclick: () => { input.value = num(n); input._fresh = true; feedback.soft(); paint(); } }, text);
         b.dataset.q = n;
         return b;
       }));
@@ -163,6 +163,7 @@ function portionSheet(get, key, food, after) {
         h('div.facts', h('div.is-pink', protein, h('span', 'g Protein')), h('div.is-amber', kcal, h('span', 'kcal'))),
         h('label.big-input', input, h('span', f.unit)),
         chips,
+        numberPad(input),
         go,
       );
       if (mine) {
@@ -177,13 +178,13 @@ function portionSheet(get, key, food, after) {
       paint();
     },
   });
+  input.focus({ preventScroll: true });
 }
 
 // ── Finding food ──────────────────────────────────────────────────────────
 
 function searchFood(get, key) {
-  const input = h('input', { type: 'search', placeholder: 'Lebensmittel oder Marke', 'aria-label': 'Lebensmittel suchen', autocomplete: 'off', enterKeyHint: 'search' });
-  input.setAttribute('autocorrect', 'off');
+  const input = textInput({ placeholder: 'Lebensmittel oder Marke', 'aria-label': 'Lebensmittel suchen', enterKeyHint: 'search' });
   const results = h('div.rows.is-results');
   const note = h('p.note', { role: 'status' });
   let wait = 0;
@@ -237,7 +238,7 @@ function searchFood(get, key) {
       return () => { clearTimeout(wait); stop?.abort(); };
     },
   });
-  input.focus({ preventScroll: true });
+  typeInto(input);
 }
 
 // ── Entering it by hand ───────────────────────────────────────────────────
@@ -245,15 +246,14 @@ function searchFood(get, key) {
 export function field(label, input, unit) {
   return h('label.field', h('span', label), input, unit ? h('em', unit) : '');
 }
-export const textInput = (props) => h('input', { type: 'text', autocomplete: 'off', ...props });
 
 function foodForm({ food, name = '', done }) {
   const f = food;
   const per = f ? f.portion / f.base : 1;
   const n = textInput({ value: f?.name ?? name, maxLength: 60, placeholder: 'z. B. Omas Lasagne' });
-  const q = textInput({ inputMode: 'decimal', value: f ? num(f.portion) : '', placeholder: 'z. B. 250' });
-  const p = textInput({ inputMode: 'decimal', value: f ? num(f.protein * per, 1) : '', placeholder: '0' });
-  const k = textInput({ inputMode: 'decimal', value: f ? num(Math.round(f.kcal * per)) : '', placeholder: '0' });
+  const q = numberInput({ value: f ? num(f.portion) : '', placeholder: 'z. B. 250' });
+  const p = numberInput({ value: f ? num(f.protein * per, 1) : '', placeholder: '0' });
+  const k = numberInput({ value: f ? num(Math.round(f.kcal * per)) : '', placeholder: '0' });
   const d = openSheet({
     title: f ? 'Werte ändern' : 'Selbst eintragen',
     build(body) {
@@ -271,7 +271,7 @@ function foodForm({ food, name = '', done }) {
         done(own);
       });
       body.append(
-        h('div.fields', field('Name', n), field('Portion', q, f?.unit ?? 'g')),
+        h('div.fields', field('Bezeichnung', n), field('Portion', q, f?.unit ?? 'g')),
         h('p.fields-title', 'In dieser Portion'),
         h('div.fields', field('Protein', p, 'g'), field('Kalorien', k, 'kcal')),
         save,
@@ -279,5 +279,5 @@ function foodForm({ food, name = '', done }) {
       check();
     },
   });
-  if (!f) (name ? q : n).focus({ preventScroll: true });
+  if (!f) typeInto(name ? q : n);
 }
