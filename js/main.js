@@ -8,6 +8,11 @@ import { feedback, configureFeedback } from './sound.js';
 import { Spring, MOTION, springEasing } from './spring.js';
 import { emblemHTML } from './emblem.js';
 import { ICONS, ICON_IDS, iconSVG, guessIcon, habitIcon } from './icons.js';
+import { MAX_ITEMS, SUPPLEMENTS, seedLists, setItem, setItems, setTaken, splitNames, takenOn } from './items.js';
+import { clearPictures, exportPictures, importPictures, keepOnly, loadPictures, picture, removePicture, savePicture } from './pictures.js';
+import { searchTerm, searchURL } from './products.js';
+import { createStage, thumb } from './stage.js';
+import { fromClipboard, prepare } from './cutout.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const root = document.documentElement;
@@ -50,7 +55,7 @@ function countUp(el, to) {
 // move little; only rare events move much.
 
 // Pressable controls sink under the finger and rise again when released.
-const PRESSABLE = '.seal, .btn, .btn-quiet, .pick, .catchup, .add, .icon-btn, .status, .toggle, .ladder li, .week, .icon-opt, .seg-opt, .stepper';
+const PRESSABLE = '.seal, .btn, .btn-quiet, .pick, .catchup, .add, .icon-btn, .status, .toggle, .ladder li, .week, .icon-opt, .seg-opt, .stepper, .pd-mini, .pd-pic, .li-btn';
 const pressDepth = (el) => (el.matches('.seal') ? 0.92 : el.matches('.status, .week, .add, .ladder li, .toggle') ? 0.985 : 0.96);
 
 function pressSpring(el) {
@@ -129,6 +134,11 @@ function snapshot() {
 
 function persist() {
   save(state);
+}
+
+// pictures go with the ritual or the list entry they belong to
+function tidyPictures() {
+  keepOnly(new Set(state.habits.flatMap((h) => [h.id, ...(h.items ?? []).map((it) => it.id)])));
 }
 
 // Bring the "already celebrated" markers in line with reality. Runs when a
@@ -286,9 +296,13 @@ function updateRow(li, h, s, cardAtRisk) {
 
   const icon = habitIcon(h);
   const ic = $('.ritual-icon', li);
-  if (ic.dataset.icon !== icon) {
-    ic.dataset.icon = icon;
-    ic.innerHTML = iconSVG(icon);
+  const th = thumb(h, today);
+  const icKey = th ? th.key : icon;
+  if (ic.dataset.icon !== icKey) {
+    ic.dataset.icon = icKey;
+    ic.classList.toggle('is-product', Boolean(th));
+    if (th) ic.replaceChildren(th.node());
+    else ic.innerHTML = iconSVG(icon);
   }
 
   const seal = $('.seal', li);
@@ -297,7 +311,7 @@ function updateRow(li, h, s, cardAtRisk) {
 
   // an amount to reach: the seal adds a step and fills as a ring
   const amt = $('.ritual-amount', li);
-  li.classList.toggle('is-amount', Boolean(h.goal));
+  li.classList.toggle('is-amount', Boolean(h.goal || h.items));
   amt.hidden = !h.goal;
   if (h.goal) {
     const a = h.amount[today] ?? 0;
@@ -315,6 +329,16 @@ function updateRow(li, h, s, cardAtRisk) {
     stepEl.style.fontSize = `${Math.max(9, Math.min(15, 33 / (stepText.length * 0.6))).toFixed(1)}px`;
     ringMotion(li).to(Math.min(1, a / h.goal.target));
     seal.setAttribute('aria-label', `${h.name}: ${withUnit(h.goal.step, h.goal.unit)} hinzufügen, heute ${withUnit(a, h.goal.unit)} von ${withUnit(h.goal.target, h.goal.unit)}`);
+  }
+
+  // a list: the seal shows how far it is and opens the page
+  if (h.items) {
+    const n = takenOn(h, today).length;
+    const stepEl = $('.seal-step b', li);
+    stepEl.textContent = `${n}/${h.items.length}`;
+    stepEl.style.fontSize = h.items.length > 9 ? '12px' : '15px';
+    ringMotion(li).to(n / h.items.length);
+    seal.setAttribute('aria-label', `${h.name}: ${n} von ${h.items.length} genommen. Öffnen`);
   }
 
   const tierEl = $('.ritual-tier', li);
@@ -437,6 +461,12 @@ function toggle(id, key) {
     change(id, key, () => setAmount(h, key, next));
     return;
   }
+  if (h.items) {
+    // the seal of a list leads to its products; catching up takes them all
+    if (key === today) openHabit(id);
+    else change(id, key, () => setTaken(h, key, h.items.map((it) => it.id)));
+    return;
+  }
   change(id, key, () => {
     if (h.log[key] === true) delete h.log[key];
     else h.log[key] = true;
@@ -450,6 +480,7 @@ function change(id, key, mutate) {
   const before = snapshot();
   const wasDone = h.log[key] === true;
   const amountBefore = h.amount?.[key] ?? 0;
+  const takenBefore = h.items ? takenOn(h, key).length : 0;
   mutate();
   const nowDone = h.log[key] === true;
   const amountAfter = h.amount?.[key] ?? 0;
@@ -484,7 +515,9 @@ function change(id, key, mutate) {
     return;
   }
   if (wasDone === nowDone) {
-    if (!h.goal || dir < 0) feedback.soft();
+    const taken = h.items ? takenOn(h, key).length : 0;
+    if (taken > takenBefore) feedback.fill(taken / h.items.length, 1);
+    else if (!h.goal || dir < 0) feedback.soft();
     return;
   }
 
@@ -702,6 +735,10 @@ function announce(kicker, value, sentence) {
 
 async function runCeremonies(queue) {
   ceremonyBusy = true;
+  // an open page would lie on top of it
+  const open = [...document.querySelectorAll('dialog[open]')];
+  open.forEach((d) => closeSheet(d));
+  if (open.length) await wait(360);
   for (const c of queue) await ceremony(c);
   ceremonyBusy = false;
 }
@@ -950,18 +987,19 @@ const PRESETS = [
   { name: 'Laufen', icon: 'shoe', goal: { target: 5, step: 1, unit: 'km' } },
   { name: 'Liegestütze', icon: 'dumbbell', goal: { target: 50, step: 10, unit: 'Wdh.' } },
   { name: 'Sprache lernen', icon: 'speech', goal: { target: 15, step: 5, unit: 'Min.' } },
+  { name: 'Supplements', icon: 'pill', items: SUPPLEMENTS },
   { name: 'Training', icon: 'dumbbell' },
   { name: 'Früh aufstehen', icon: 'sunrise' },
   { name: 'Kein Alkohol', icon: 'noalcohol' },
   { name: 'Kalt duschen', icon: 'snowflake' },
   { name: 'Journaling', icon: 'pen' },
 ];
-const UNITS = ['L', 'ml', 'Gläser', 'Seiten', 'Min.', 'Std.', 'km', 'Schritte', 'Wdh.', 'Mal'];
+const UNITS = ['L', 'ml', 'Gläser', 'g', 'Seiten', 'Min.', 'Std.', 'km', 'Schritte', 'Wdh.', 'Mal'];
 const presetFor = (name) => PRESETS.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
 
 // the form's state: which ritual is edited (none when adding), its symbol,
 // whether the symbol was chosen by hand, and the kind of goal
-const draft = { editId: null, icon: 'ring', iconChosen: false, kind: 'check' };
+const draft = { editId: null, icon: 'ring', iconChosen: false, kind: 'check', items: [] };
 
 function buildAddSheet() {
   const presets = $('#add-presets');
@@ -971,7 +1009,7 @@ function buildAddSheet() {
     if (!b) return;
     const p = PRESETS[Number(b.dataset.preset)];
     $('#add-name').value = p.name;
-    fillDraft({ icon: p.icon, iconChosen: true, goal: p.goal });
+    fillDraft({ icon: p.icon, iconChosen: true, goal: p.goal, items: p.items?.map((name) => ({ id: newId(), name })) });
     feedback.soft();
   });
 
@@ -990,8 +1028,40 @@ function buildAddSheet() {
     draft.kind = b.dataset.kind;
     paintDraft();
     if (draft.kind === 'amount' && !$('#add-target').value) $('#add-target').focus();
+    if (draft.kind === 'list' && !draft.items.length) $('#list-new').focus();
     feedback.soft();
   }));
+
+  // the list: rename in place, move up and down, remove, add
+  const list = $('#list-items');
+  list.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-do]');
+    if (!b) return;
+    const i = [...list.children].indexOf(b.closest('li'));
+    const todo = b.dataset.do;
+    if (todo === 'del') draft.items.splice(i, 1);
+    else {
+      const j = todo === 'up' ? i - 1 : i + 1;
+      if (j < 0 || j >= draft.items.length) return;
+      [draft.items[i], draft.items[j]] = [draft.items[j], draft.items[i]];
+    }
+    paintList();
+    feedback.soft();
+  });
+  list.addEventListener('input', (e) => {
+    const i = [...list.children].indexOf(e.target.closest('li'));
+    if (draft.items[i]) draft.items[i].name = e.target.value.slice(0, 60);
+  });
+  $('#list-add').addEventListener('click', () => {
+    takeNewItems();
+    $('#list-new').focus();
+    feedback.soft();
+  });
+  $('#list-new').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    takeNewItems();
+  });
 
   const units = $('#add-units');
   units.innerHTML = UNITS.map((u) => `<button type="button" class="pick unit" data-unit="${u}">${u}</button>`).join('');
@@ -1018,10 +1088,32 @@ function buildAddSheet() {
   }
 }
 
-function fillDraft({ icon, iconChosen, goal }) {
+// what stands in the field joins the list; several names may come at once
+function takeNewItems() {
+  const input = $('#list-new');
+  for (const name of splitNames(input.value)) if (draft.items.length < MAX_ITEMS) draft.items.push({ id: newId(), name });
+  input.value = '';
+  $('#list-set .field').classList.remove('is-invalid');
+  paintList();
+}
+
+function paintList() {
+  const btn = (todo, label, path, off) => `<button type="button" class="li-btn" data-do="${todo}" aria-label="${label}"${off ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></button>`;
+  $('#list-items').replaceChildren(...draft.items.map((it, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<input maxlength="60" aria-label="Eintrag ${i + 1}">${btn('up', 'Nach oben', 'M6 14.5l6-6 6 6', i === 0)}${btn('down', 'Nach unten', 'M6 9.5l6 6 6-6', i === draft.items.length - 1)}${btn('del', 'Entfernen', 'M7 7l10 10M17 7L7 17')}`;
+    $('input', li).value = it.name;
+    return li;
+  }));
+}
+
+function fillDraft({ icon, iconChosen, goal, items }) {
   draft.icon = icon;
   draft.iconChosen = iconChosen;
-  draft.kind = goal ? 'amount' : 'check';
+  draft.kind = goal ? 'amount' : items?.length ? 'list' : 'check';
+  draft.items = (items ?? []).map((it) => ({ ...it }));
+  $('#list-new').value = '';
+  paintList();
   $('#add-target').value = goal ? num(goal.target) : '';
   $('#add-step').value = goal ? num(goal.step) : '';
   $('#add-unit').value = goal?.unit ?? '';
@@ -1033,6 +1125,7 @@ function paintDraft() {
   document.querySelectorAll('#add-icons .icon-opt').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.icon === draft.icon)));
   document.querySelectorAll('#sheet-add .seg-opt').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.kind === draft.kind)));
   $('#amount-set').hidden = draft.kind !== 'amount';
+  $('#list-set').hidden = draft.kind !== 'list';
   const unit = $('#add-unit').value.trim();
   document.querySelectorAll('#add-units .unit').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.unit === unit)));
   const target = parseNum($('#add-target').value);
@@ -1056,9 +1149,11 @@ function openAdd(editId = null) {
     ? 'Ein neues Ziel gilt für heute und gestern; frühere Tage bleiben, wie sie waren.'
     : 'Ein neues Ritual zählt ab heute. Ihre Karte verlangt ab sofort auch dieses Ritual für einen vollständigen Tag.';
   $('#add-name').value = h ? h.name : '';
-  fillDraft(h ? { icon: habitIcon(h), iconChosen: Boolean(h.icon), goal: h.goal } : { icon: 'ring', iconChosen: false, goal: null });
+  fillDraft(h ? { icon: habitIcon(h), iconChosen: Boolean(h.icon), goal: h.goal, items: h.items } : { icon: 'ring', iconChosen: false, goal: null });
   const d = openSheet('sheet-add');
   d.scrollTop = 0;
+  // a list is mostly opened to change the list
+  if (h?.items) $('#list-set').closest('.add-group').scrollIntoView({ block: 'start' });
   if (!h) $('#add-name').focus();
 }
 
@@ -1086,19 +1181,28 @@ $('#add-form').addEventListener('submit', (e) => {
     if (!(stepV > 0)) return invalid('#add-step');
     goal = { target: Math.min(target, 1e6), step: Math.min(stepV, 1e6), unit: $('#add-unit').value.trim().slice(0, 12) };
   }
-  const spec = { name, icon: draft.icon, goal };
+  let items = null;
+  if (draft.kind === 'list') {
+    takeNewItems();
+    items = draft.items.map((it) => ({ id: it.id, name: it.name.trim() })).filter((it) => it.name);
+    if (!items.length) return invalid('#list-new');
+  }
+  const spec = { name, icon: draft.icon, goal, items };
   if (draft.editId) editHabit(draft.editId, spec);
   else addHabit(spec);
   closeSheet(dlg);
   feedback.soft();
 });
 
-function newHabit({ name, icon, goal }) {
+function newHabit({ name, icon, goal, items }) {
   const h = { id: newId(), name: name.slice(0, 40), createdAt: today, log: {} };
   if (icon) h.icon = icon;
   if (goal) {
     h.goal = { ...goal };
     h.amount = {};
+  } else if (items?.length) {
+    h.items = items;
+    h.taken = {};
   }
   return h;
 }
@@ -1120,7 +1224,7 @@ function addHabit(spec) {
 
 // A changed goal settles the days that can still be changed (today and
 // yesterday); the days before stay as they were kept.
-function editHabit(id, { name, icon, goal }) {
+function editHabit(id, { name, icon, goal, items }) {
   const h = state.habits.find((x) => x.id === id);
   if (!h) return;
   h.name = name;
@@ -1137,8 +1241,15 @@ function editHabit(id, { name, icon, goal }) {
     delete h.goal;
     delete h.amount;
   }
+  if (items) {
+    setItems(h, items, today);
+  } else {
+    delete h.items;
+    delete h.taken;
+  }
   reconcile();
   persist();
+  tidyPictures();
   render();
 }
 
@@ -1285,34 +1396,25 @@ function renderCalendar() {
 function openHabit(id) {
   openHabitId = id;
   renderHabitSheet();
-  openSheet('sheet-habit');
+  openSheet('sheet-habit').scrollTop = 0;
   document.querySelectorAll('#habit-body .hd-stat b').forEach((b) => countUp(b, Number(b.textContent)));
 }
+
+let stage = null;
 
 function renderHabitSheet() {
   const h = state.habits.find((x) => x.id === openHabitId);
   const body = $('#habit-body');
   if (!h) return;
-  const s = habitStreak(h, today, state.profile.streakFrom);
-  const tier = tierIndex(s.count);
   const isDone = habitDoneFn(h);
-  const best = bestRun(isDone, today, h.createdAt);
-  const total = totalDone(isDone, today, h.createdAt);
-  body.style.setProperty('--hink', TIERS[tier].ink);
 
   body.innerHTML = `
     <div class="sheet-head">
       <input class="hd-title" id="habit-title" maxlength="40" aria-label="Bezeichnung des Rituals (antippen zum Umbenennen)">
       <button class="icon-btn" data-close autofocus aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <div class="hd-card"><div></div></div>
-    <div class="hd-stats">
-      <div class="hd-stat"><b>${s.count}</b><span class="label">Serie</span></div>
-      <div class="hd-stat"><b>${best}</b><span class="label">Bestmarke</span></div>
-      <div class="hd-stat"><b>${total}</b><span class="label">Gesamt</span></div>
-    </div>
+    <div class="hd-stage"></div>
     ${h.goal ? `<div class="hd-today">
-      <span class="label">Heute</span>
       <div class="hd-amount"><b id="hd-amount"></b><span id="hd-target"></span></div>
       <div class="hd-steppers">
         <button class="stepper" type="button" id="hd-minus"></button>
@@ -1320,13 +1422,84 @@ function renderHabitSheet() {
       </div>
       <div class="hd-bar" aria-hidden="true"><i id="hd-bar"></i></div>
     </div>` : ''}
+    <div class="hd-card"><div></div></div>
+    <div class="hd-stats">
+      <div class="hd-stat"><b></b><span class="label">Serie</span></div>
+      <div class="hd-stat"><b></b><span class="label">Bestmarke</span></div>
+      <div class="hd-stat"><b></b><span class="label">Gesamt</span></div>
+    </div>
     <div class="label hd-caption"><span>Logbuch</span><span></span></div>
     <div class="hd-log" aria-hidden="true"></div>
     <ol class="hd-path"></ol>
     <div class="hd-actions">
-      <button class="btn-quiet" type="button" id="habit-edit">Ziel und Symbol ändern</button>
+      <button class="btn-quiet" type="button" id="habit-edit">${h.items ? 'Liste und Symbol ändern' : 'Ziel und Symbol ändern'}</button>
       <button class="btn-quiet danger" type="button" id="habit-delete">Ritual entfernen</button>
     </div>`;
+
+  const card = createCard($('.hd-card > div', body));
+  const day = today;
+
+  // logbook: 16 weeks, Monday first
+  const log = $('.hd-log', body);
+  const start = addDays(day, -weekdayIndex(day) - 15 * 7);
+  let cells = '';
+  for (let i = 0; i < 16 * 7; i++) {
+    const d = addDays(start, i);
+    const cls = [];
+    if (d < h.createdAt || d > day) cls.push('void');
+    else if (isDone(d)) cls.push('on');
+    if (d === day) cls.push('is-today');
+    cells += `<i class="${cls.join(' ')}" style="--c:${Math.floor(i / 7)}"></i>`;
+  }
+  log.innerHTML = cells;
+  $('.hd-caption span:last-child', body).textContent = `16 Wochen · seit ${monthShort(start)}`;
+
+  // everything below the stage that follows from today's check
+  const paint = () => {
+    const s = habitStreak(h, today, state.profile.streakFrom);
+    const tier = tierIndex(s.count);
+    body.style.setProperty('--hink', TIERS[tier].ink);
+    card.update({ tier, name: h.name, since: memberSince(h.createdAt), sinceLabel: 'Seit', streak: s.count });
+    const figures = [s.count, bestRun(isDone, today, h.createdAt), totalDone(isDone, today, h.createdAt)];
+    body.querySelectorAll('.hd-stat b').forEach((b, i) => { b.textContent = figures[i]; });
+    $('.is-today', log)?.classList.toggle('on', isDone(today));
+
+    const path = $('.hd-path', body);
+    path.replaceChildren();
+    let nextMarked = false;
+    TIERS.slice(1).forEach((t) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'path-name';
+      name.innerHTML = `${emblemHTML(TIERS.indexOf(t))}<b>${t.name}</b> · ${t.label}`;
+      const when = document.createElement('span');
+      when.className = 'when';
+      if (s.count >= t.days && s.runStart) {
+        li.className = 'is-reached';
+        when.textContent = `erreicht am ${formatShort(addDays(s.runStart, t.days - 1))}`;
+      } else {
+        if (!nextMarked) li.className = 'is-next';
+        nextMarked = true;
+        when.textContent = `in ${daysDat(t.days - s.count)}`;
+      }
+      li.append(name, when);
+      path.appendChild(li);
+    });
+  };
+  paint();
+
+  stage = createStage(h, () => today, {
+    take(itemId, on) {
+      change(h.id, today, () => setItem(h, today, itemId, on));
+      paint();
+    },
+    toggle() {
+      toggle(h.id, today);
+      paint();
+    },
+    picture: openPicture,
+  });
+  $('.hd-stage', body).append(stage.root);
 
   const title = $('#habit-title', body);
   title.value = h.name;
@@ -1336,52 +1509,10 @@ function renderHabitSheet() {
     title.value = h.name;
     persist();
     render();
-    card.update({ tier, name: h.name, since: memberSince(h.createdAt), sinceLabel: 'Seit', streak: s.count });
+    paint();
   });
   title.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') title.blur();
-  });
-
-  const card = createCard($('.hd-card > div', body));
-  card.update({ tier, name: h.name, since: memberSince(h.createdAt), sinceLabel: 'Seit', streak: s.count });
-
-  // logbook: 16 weeks, Monday first
-  const log = $('.hd-log', body);
-  const start = addDays(today, -weekdayIndex(today) - 15 * 7);
-  let cells = '';
-  for (let i = 0; i < 16 * 7; i++) {
-    const d = addDays(start, i);
-    const cls = [];
-    if (d < h.createdAt || d > today) cls.push('void');
-    else if (isDone(d)) cls.push('on');
-    if (d === today) cls.push('is-today');
-    cells += `<i class="${cls.join(' ')}" style="--c:${Math.floor(i / 7)}"></i>`;
-  }
-  log.innerHTML = cells;
-  $('.hd-caption span:last-child', body).textContent = `16 Wochen · seit ${monthShort(start)}`;
-
-  // tier path
-  const path = $('.hd-path', body);
-  let nextMarked = false;
-  TIERS.slice(1).forEach((t) => {
-    const li = document.createElement('li');
-    const name = document.createElement('span');
-    name.className = 'path-name';
-    name.innerHTML = `${emblemHTML(TIERS.indexOf(t))}<b>${t.name}</b> · ${t.label}`;
-    const when = document.createElement('span');
-    when.className = 'when';
-    if (s.count >= t.days && s.runStart) {
-      li.className = 'is-reached';
-      when.textContent = `erreicht am ${formatShort(addDays(s.runStart, t.days - 1))}`;
-    } else if (!nextMarked) {
-      nextMarked = true;
-      li.className = 'is-next';
-      when.textContent = `in ${daysDat(t.days - s.count)}`;
-    } else {
-      when.textContent = `in ${daysDat(t.days - s.count)}`;
-    }
-    li.append(name, when);
-    path.appendChild(li);
   });
 
   // today's amount, by the step up or down
@@ -1402,6 +1533,8 @@ function renderHabitSheet() {
       const a = h.amount?.[today] ?? 0;
       change(h.id, today, () => setAmount(h, today, a + dir * h.goal.step));
       paintToday();
+      paint();
+      stage.amount(dir);
       replay($('.hd-amount', body), 'punch', 1200);
     };
     $('#hd-minus', body).addEventListener('click', () => by(-1));
@@ -1430,10 +1563,127 @@ function renderHabitSheet() {
     state.habits = state.habits.filter((x) => x.id !== h.id);
     reconcile();
     persist();
+    tidyPictures();
     closeSheet($('#sheet-habit'));
     render();
   });
 }
+
+// ── A picture for a product ───────────────────────────────────────────────
+// Search opens in the browser; the picture comes back by copy and paste or
+// from the photo library. Nothing of it leaves the device.
+
+const shotDraft = { id: null, name: '', orig: null, cut: null, useCut: true, url: null, job: 0 };
+
+function openPicture({ id, name }) {
+  const p = picture(id);
+  Object.assign(shotDraft, { id, name, orig: p?.rec.orig ?? null, cut: p?.rec.cut ?? null, useCut: p ? p.rec.useCut : true, job: shotDraft.job + 1 });
+  $('#pic-title').textContent = name;
+  $('#pic-query').value = searchTerm(name);
+  paintSearch();
+  $('#pic-msg').textContent = '';
+  $('#pic-remove').hidden = !p;
+  $('#sheet-picture').classList.remove('is-busy');
+  paintPicture();
+  openSheet('sheet-picture').scrollTop = 0;
+}
+
+const paintSearch = () => { $('#pic-search').href = searchURL($('#pic-query').value.trim() || shotDraft.name); };
+
+function paintPicture() {
+  const d = shotDraft;
+  const show = d.useCut && d.cut ? d.cut : d.orig;
+  if (d.url) URL.revokeObjectURL(d.url);
+  d.url = show ? URL.createObjectURL(show) : null;
+  const img = $('#pic-img');
+  $('#pic-view').hidden = !show;
+  $('#pic-steps').hidden = Boolean(show);
+  if (show) img.src = d.url;
+  img.className = d.useCut && d.cut ? 'pd-own is-cut' : 'pd-own';
+  $('#pic-cut').checked = Boolean(d.useCut && d.cut);
+  $('#pic-cut').disabled = !d.cut;
+  $('#pic-save').hidden = !show;
+}
+
+async function takePicture(blob) {
+  const job = ++shotDraft.job;
+  const dlg = $('#sheet-picture');
+  const msg = $('#pic-msg');
+  dlg.classList.add('is-busy');
+  msg.textContent = 'Hintergrund wird entfernt …';
+  try {
+    const { orig, cut, failed } = await prepare(blob);
+    if (job !== shotDraft.job) return;
+    Object.assign(shotDraft, { orig, cut, useCut: Boolean(cut) });
+    msg.textContent = cut ? '' : failed
+      ? 'Der Hintergrund lässt sich gerade nicht entfernen. Beim ersten Mal braucht das Internet.'
+      : 'Hier ließ sich kein Produkt vom Hintergrund trennen. Ein Bild mit etwas Rand drumherum klappt besser.';
+    paintPicture();
+    dlg.scrollTo({ top: 0, behavior: 'smooth' });
+    feedback.soft();
+  } catch {
+    if (job === shotDraft.job) msg.textContent = 'Dieses Bild konnte nicht gelesen werden.';
+  } finally {
+    if (job === shotDraft.job) dlg.classList.remove('is-busy');
+  }
+}
+
+$('#pic-query').addEventListener('input', paintSearch);
+$('#pic-query').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('#pic-search').click();
+  }
+});
+$('#pic-paste').addEventListener('click', async () => {
+  const msg = $('#pic-msg');
+  try {
+    const got = await fromClipboard();
+    if (got instanceof Blob) return takePicture(got);
+    msg.textContent = got === 'link'
+      ? 'Kopiert ist nur Text oder ein Link. Halten Sie das Bild selbst gedrückt und wählen Sie „Kopieren“, oder sichern Sie es in Fotos.'
+      : 'Es ist noch kein Bild kopiert.';
+  } catch {
+    msg.textContent = 'Einfügen wurde nicht erlaubt. Sichern Sie das Bild in Fotos und wählen Sie es dort aus.';
+  }
+});
+$('#pic-file').addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (file) takePicture(file);
+});
+// with a keyboard, ⌘V does it too
+document.addEventListener('paste', (e) => {
+  if (!$('#sheet-picture').open) return;
+  const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
+  if (!file) return;
+  e.preventDefault();
+  takePicture(file);
+});
+$('#pic-cut').addEventListener('change', (e) => {
+  shotDraft.useCut = e.target.checked;
+  paintPicture();
+  feedback.soft();
+});
+const pictureChanged = () => {
+  stage?.refresh();
+  render();
+  closeSheet($('#sheet-picture'));
+  feedback.soft();
+};
+$('#pic-save').addEventListener('click', async () => {
+  const { id, orig, cut, useCut } = shotDraft;
+  try {
+    await savePicture(id, { orig, cut, useCut });
+    pictureChanged();
+  } catch {
+    $('#pic-msg').textContent = 'Das Bild konnte nicht gespeichert werden. Vielleicht ist der Speicher voll oder das Fenster privat.';
+  }
+});
+$('#pic-remove').addEventListener('click', async () => {
+  await removePicture(shotDraft.id).catch(() => {});
+  pictureChanged();
+});
 
 // settings
 $('#open-settings').addEventListener('click', () => {
@@ -1464,8 +1714,9 @@ $('#set-haptics').addEventListener('change', (e) => {
   persist();
 });
 
-$('#export').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+$('#export').addEventListener('click', async () => {
+  const pictures = await exportPictures().catch(() => ({}));
+  const blob = new Blob([JSON.stringify({ ...state, pictures }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `ritual-${today}.json`;
@@ -1481,12 +1732,16 @@ $('#import-file').addEventListener('change', async (e) => {
   e.target.value = '';
   if (!file) return;
   try {
-    const next = sanitize(JSON.parse(await file.text()));
+    const raw = JSON.parse(await file.text());
+    const next = sanitize(raw);
     next.onboarded = true;
     state = next;
+    seedLists(state, today, newId);
     configureFeedback(state.settings);
     reconcile();
     persist();
+    await importPictures(raw.pictures).catch(() => {});
+    tidyPictures();
     render();
     $('#data-msg').textContent = `Import abgeschlossen: ${state.habits.length} Rituale.`;
   } catch (err) {
@@ -1514,6 +1769,7 @@ $('#reset-streak').addEventListener('click', (e) => {
   for (const h of state.habits) {
     h.log = {};
     if (h.amount) h.amount = {};
+    if (h.taken) h.taken = {};
   }
   reconcile();
   persist();
@@ -1533,7 +1789,7 @@ $('#reset').addEventListener('click', (e) => {
     return;
   }
   clear();
-  location.reload();
+  clearPictures().finally(() => location.reload());
 });
 
 // ── List interactions ─────────────────────────────────────────────────────
@@ -1660,6 +1916,8 @@ function checkDay() {
     today = k;
     reconcile();
     persist();
+    // an open page belongs to the day before
+    if ($('#sheet-habit').open) renderHabitSheet();
   }
   render();
 }
@@ -1670,9 +1928,11 @@ document.addEventListener('visibilitychange', () => {
 
 if (state && state.onboarded) {
   configureFeedback(state.settings);
+  seedLists(state, today, newId);
   reconcile();
   persist();
   showApp();
+  loadPictures().then(render);
 } else {
   configureFeedback({ sound: true, haptics: true });
   showWelcome();
