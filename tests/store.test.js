@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { fromLegacy, sanitize } from '../js/store.js';
-import { habitStreak } from '../js/streak.js';
 
 test('data from the first Ritual version is carried over', () => {
   const old = {
@@ -16,7 +15,6 @@ test('data from the first Ritual version is carried over', () => {
   assert.deepEqual(s.habits.map((h) => h.name), ['Gym', 'Lesen']);
   assert.equal(s.habits[1].createdAt, '2026-11-01');
   assert.deepEqual(Object.keys(s.habits[0].log), ['2026-12-12']);
-  assert.equal(habitStreak(s.habits[1], '2026-12-13').count, 3);
   assert.equal(s.profile.since, '2026-10-01');
   assert.equal(s.settings.haptics, false);
   assert.equal(s.settings.sound, true);

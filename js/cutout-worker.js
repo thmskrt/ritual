@@ -1,5 +1,7 @@
-// Finds the object in a picture, on this device. U²-Net (small) guesses
-// where it is, matte.js draws the edge. Loaded only when a picture is added.
+// Finds the object in a picture, on this device. A small network (U²-Net p)
+// is enough for shop pictures on paper, where matte.js draws the edge from the
+// picture itself. Only a busy background asks for the large one (Silueta).
+// Both are loaded when they are first needed.
 import * as ort from '../vendor/cutout/ort.wasm.min.mjs';
 import { matte } from './matte.js';
 
@@ -8,17 +10,17 @@ ort.env.wasm.wasmPaths = base;
 ort.env.wasm.numThreads = 1;
 ort.env.logLevel = 'error';
 
-let session = null;
-const model = () => {
-  session ??= ort.InferenceSession.create(`${base}u2netp.onnx`, { executionProviders: ['wasm'] });
-  session.catch(() => { session = null; });
-  return session;
+const sessions = {};
+const model = (name) => {
+  sessions[name] ??= ort.InferenceSession.create(`${base}${name}.onnx`, { executionProviders: ['wasm'] });
+  sessions[name].catch(() => { delete sessions[name]; });
+  return sessions[name];
 };
 
 const N = 320;
 
-async function guess(rgba) {
-  const s = await model();
+async function guess(name, rgba) {
+  const s = await model(name);
   const x = new Float32Array(3 * N * N);
   let max = 1;
   for (let i = 0; i < rgba.length; i += 4) max = Math.max(max, rgba[i], rgba[i + 1], rgba[i + 2]);
@@ -53,8 +55,17 @@ function stretch(map, w, h) {
 
 self.onmessage = async ({ data: { id, px, small, w, h } }) => {
   try {
-    const box = matte(px, stretch(await guess(small), w, h), w, h);
-    self.postMessage({ id, box, px }, [px.buffer]);
+    let out = px.slice();
+    let box = matte(out, stretch(await guess('u2netp', small), w, h), w, h);
+    if (!box?.even) {
+      self.postMessage({ id, more: true });
+      try {
+        const again = px.slice();
+        const better = matte(again, stretch(await guess('silueta', small), w, h), w, h);
+        if (better) { out = again; box = better; }
+      } catch { /* offline or short of memory: the small one's answer stands */ }
+    }
+    self.postMessage({ id, box, px: out }, [out.buffer]);
   } catch (err) {
     self.postMessage({ id, error: String(err?.message ?? err) });
   }

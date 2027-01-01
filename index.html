@@ -4,8 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Ritual</title>
-  <meta name="claude:search" content="Ein Habit-Tracker auf Deutsch mit einer schwarzen Statuskarte im Stil einer Premium-Kreditkarte. Man hakt täglich Rituale ab; durchgehende Serien heben die Karte in sieben Stufen, benannt nach ihrem Material: Graphit, Saphir, Turmalin, Platin, Rubin, Smaragd und Onyx mit Gold, mit wachsender Guilloche-Gravur. Jede Stufe hat ihre eigene Farbe. Dunkle Oberfläche, Haarlinien und Aufwertungs-Zeremonien. Auch: Streak-Tracker, Gewohnheiten, Routine-App.">
-  <meta name="description" content="Tägliche Rituale. Eine Karte, die mit Ihrer Serie aufsteigt.">
+  <meta name="description" content="Was heute fertig sein soll: Supplements, Wasser, Protein, Training. Mit deinen Produkten im Bild.">
   <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,271 +15,67 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
-  <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <a class="skip" href="#rituals">Zu den Ritualen</a>
+  <svg class="defs" aria-hidden="true" width="0" height="0">
+    <linearGradient id="g-green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1fd35f"/><stop offset="1" stop-color="#a4f53b"/></linearGradient>
+    <linearGradient id="g-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0a84ff"/><stop offset="1" stop-color="#3fe0ff"/></linearGradient>
+    <linearGradient id="g-pink" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff1f5a"/><stop offset="1" stop-color="#ff7ab0"/></linearGradient>
+    <linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8a00"/><stop offset="1" stop-color="#ffd60a"/></linearGradient>
+  </svg>
 
-  <div class="app" id="app" hidden>
-    <header class="top">
-      <span class="wordmark">Ritual</span>
-      <button class="icon-btn" id="open-settings" type="button" aria-label="Einstellungen">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-      </button>
-      <div class="top-flash" id="top-flash" aria-hidden="true"><span class="label" id="flash-kicker"></span><b id="flash-value"></b></div>
-    </header>
-
-    <main class="layout">
-      <h1 class="greeting" id="greeting"></h1>
-
-      <section class="stage" aria-label="Statuskarte">
-        <div class="card-wrap">
-          <div id="card"></div>
-        </div>
-
-        <div class="note" id="note" aria-live="polite"></div>
-
-        <button class="status" id="open-status" type="button" aria-haspopup="dialog">
-          <span class="status-row">
-            <span class="status-next" id="status-next"></span>
-            <span class="status-left" id="status-text"><b id="status-left"></b><span id="status-unit"></span><span class="status-name" id="status-name"></span></span>
-            <span class="status-more"><span class="more-label">Alle Stufen</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></span>
-          </span>
-          <span class="status-bar" id="status-bar" aria-hidden="true"></span>
-        </button>
-
-        <div class="risk" id="risk" hidden></div>
-      </section>
-
-      <section class="today" aria-labelledby="today-title">
-        <div class="today-head">
-          <h2 class="today-title" id="today-title">Heute</h2>
-          <span class="today-count" id="today-count"><b id="today-done"></b> von <span id="today-total"></span></span>
-        </div>
-        <button class="week" id="week" type="button" aria-haspopup="dialog" aria-label="Diese Woche, Bilanz öffnen"></button>
-        <ol class="rituals" id="rituals"></ol>
+  <div id="app" hidden>
+    <div id="tabs">
+      <main class="screen" id="today">
+        <header class="screen-head">
+          <h1>Heute</h1>
+          <button class="pill" id="edit" type="button">Bearbeiten</button>
+        </header>
+        <div class="rows" id="daily"></div>
+        <section id="week-part">
+          <h2 class="part">Diese Woche</h2>
+          <div class="rows" id="weekly"></div>
+        </section>
         <div class="empty" id="empty" hidden>
-          <p>Noch keine Rituale. Eines genügt für den Anfang.</p>
+          <p>Noch nichts für heute.</p>
+          <button class="big-btn" id="empty-new" type="button">Neue Aufgabe</button>
         </div>
-        <button class="add" id="open-add" type="button">
-          <span class="add-label">Ritual hinzufügen</span>
-          <span class="add-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></svg></span>
-        </button>
-      </section>
-    </main>
+        <div class="edit-foot">
+          <button class="big-btn" id="new-task" type="button">Neue Aufgabe</button>
+          <button class="text-btn" id="open-settings" type="button">Einstellungen</button>
+        </div>
+      </main>
+
+      <main class="screen" id="history" hidden>
+        <header class="screen-head">
+          <h1 id="month-name"></h1>
+          <span class="head-end">
+            <button class="round" id="month-prev" type="button" aria-label="Voriger Monat"></button>
+            <button class="round" id="month-next" type="button" aria-label="Nächster Monat"></button>
+          </span>
+        </header>
+        <div class="weekdays" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+        <div class="month" id="month-grid"></div>
+        <h2 class="part" id="day-name"></h2>
+        <div class="rows" id="day-list"></div>
+        <p class="empty" id="day-empty" hidden>An diesem Tag war noch nichts geplant.</p>
+      </main>
+
+      <nav class="tabbar" role="tablist" data-on="today">
+        <button class="tab" role="tab" data-tab="today" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.400 6.300l1.500 1.600 2.600-3.200M3.400 12.900l1.500 1.600 2.600-3.200M3.400 19.500l1.500 1.600 2.600-3.200M11.600 6.400h9M11.600 13h9M11.600 19.600h9"/></svg>Heute</button>
+        <button class="tab" role="tab" data-tab="history" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.300" y="4.500" width="17.400" height="16" rx="3.400"/><path d="M3.500 9.600h17M7.900 2.700v3.200M16.100 2.700v3.200"/></svg>Verlauf</button>
+      </nav>
+    </div>
+    <div id="pages"></div>
   </div>
 
-  <!-- First visit ───────────────────────────────────────────────────────── -->
-  <div class="welcome" id="welcome" hidden>
-    <div class="welcome-inner">
-      <span class="wordmark">Ritual</span>
-      <div class="welcome-card"><div id="welcome-card"></div></div>
-
-      <form class="welcome-step" id="step-name" autocomplete="off">
-        <h1 class="welcome-title">Ihre Karte liegt bereit.</h1>
-        <p class="welcome-copy">Halten Sie Ihre Rituale Tag für Tag, und die Karte steigt mit: von Graphit bis Onyx, nach einem Jahr ohne Unterbrechung.</p>
-        <label class="field">
-          <span class="label">Wie dürfen wir Sie ansprechen?</span>
-          <input id="welcome-name" name="name" maxlength="24" placeholder="Vorname" autocomplete="given-name" required>
-        </label>
-        <button class="btn" type="submit">Weiter</button>
-      </form>
-
-      <form class="welcome-step" id="step-rituals" hidden>
-        <h1 class="welcome-title">Ihre Rituale.</h1>
-        <p class="welcome-copy">Wählen Sie, was Sie jeden Tag tun wollen. Weniger ist hier mehr; ändern lässt sich alles später.</p>
-        <div class="picks" id="picks"></div>
-        <div class="field field-inline">
-          <input id="welcome-custom" maxlength="40" placeholder="Eigenes Ritual" aria-label="Eigenes Ritual">
-          <button class="btn-quiet" type="button" id="welcome-custom-add">Hinzufügen</button>
-        </div>
-        <button class="btn" type="submit" id="issue-card" disabled>Karte ausstellen</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Sheets ────────────────────────────────────────────────────────────── -->
-  <dialog class="sheet" id="sheet-add" aria-labelledby="add-title">
-    <form method="dialog" class="sheet-inner" id="add-form" autocomplete="off" novalidate>
-      <div class="sheet-head">
-        <h2 class="sheet-title" id="add-title">Neues Ritual</h2>
-        <button class="icon-btn" value="cancel" formnovalidate aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      </div>
-      <div class="add-presets" id="add-presets" role="group" aria-label="Vorlagen"></div>
-      <label class="field">
-        <span class="label">Bezeichnung</span>
-        <input id="add-name" maxlength="40" placeholder="z. B. Wasser trinken" required>
-      </label>
-      <fieldset class="add-group">
-        <legend class="label">Symbol</legend>
-        <div class="icon-grid" id="add-icons" role="radiogroup" aria-label="Symbol"></div>
-      </fieldset>
-      <fieldset class="add-group">
-        <legend class="label">Erledigt, wenn</legend>
-        <div class="seg" role="radiogroup" aria-label="Art des Rituals">
-          <button type="button" class="seg-opt" data-kind="check" role="radio">abgehakt</button>
-          <button type="button" class="seg-opt" data-kind="amount" role="radio">Menge erreicht</button>
-          <button type="button" class="seg-opt" data-kind="list" role="radio">Liste fertig</button>
-        </div>
-        <div class="amount-set" id="amount-set" hidden>
-          <div class="amount-fields">
-            <label class="field">
-              <span class="label">Tagesziel</span>
-              <input id="add-target" inputmode="decimal" placeholder="2">
-            </label>
-            <label class="field">
-              <span class="label">Einheit</span>
-              <input id="add-unit" maxlength="12" placeholder="L">
-            </label>
-            <label class="field">
-              <span class="label">Pro Tipp</span>
-              <input id="add-step" inputmode="decimal" placeholder="0,3">
-            </label>
-          </div>
-          <div class="unit-picks" id="add-units" role="group" aria-label="Einheiten"></div>
-          <p class="amount-preview" id="amount-preview" aria-live="polite"></p>
-        </div>
-        <div class="list-set" id="list-set" hidden>
-          <ol class="list-items" id="list-items"></ol>
-          <div class="field field-inline">
-            <input id="list-new" maxlength="600" placeholder="z. B. Kreatin, Zink, Magnesium" aria-label="Neuer Eintrag" enterkeyhint="done">
-            <button class="btn-quiet" type="button" id="list-add">Hinzufügen</button>
-          </div>
-          <p class="amount-preview">Auf der Seite des Rituals erscheint eins nach dem anderen, in dieser Reihenfolge.</p>
-        </div>
-      </fieldset>
-      <p class="sheet-hint" id="add-hint">Ein neues Ritual zählt ab heute. Ihre Karte verlangt ab sofort auch dieses Ritual für einen vollständigen Tag.</p>
-      <button class="btn" type="submit" value="add" id="add-submit">Hinzufügen</button>
-    </form>
-  </dialog>
-
-  <dialog class="sheet" id="sheet-calendar" aria-labelledby="cal-title">
-    <div class="sheet-inner">
-      <div class="sheet-head">
-        <h2 class="sheet-title" id="cal-title">Bilanz</h2>
-        <button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      </div>
-      <div class="cal-stats" id="cal-stats"></div>
-      <div class="cal-nav">
-        <button class="icon-btn" id="cal-prev" type="button" aria-label="Vorheriger Monat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
-        <span class="cal-month" id="cal-month" aria-live="polite"></span>
-        <button class="icon-btn" id="cal-next" type="button" aria-label="Nächster Monat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
-      </div>
-      <div class="cal-grid" id="cal-grid" role="grid"></div>
-      <p class="cal-legend"><span><i class="full"></i>Vollzählig</span><span><i class="part"></i>Teilweise</span><span><i class="none"></i>Ausgelassen</span></p>
-    </div>
-  </dialog>
-
-  <dialog class="sheet sheet-page" id="sheet-habit" aria-labelledby="habit-title">
-    <div class="sheet-inner" id="habit-body"></div>
-  </dialog>
-
-  <dialog class="sheet" id="sheet-picture" aria-labelledby="pic-title">
-    <div class="sheet-inner">
-      <div class="sheet-head">
-        <h2 class="sheet-title" id="pic-title"></h2>
-        <button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      </div>
-      <div class="pic-view" id="pic-view" hidden>
-        <div class="pic-frame"><img id="pic-img" alt="Vorschau"></div>
-        <label class="toggle">
-          <span>Hintergrund entfernen</span>
-          <input type="checkbox" id="pic-cut" role="switch">
-          <span class="toggle-ui" aria-hidden="true"></span>
-        </label>
-      </div>
-      <p class="pic-msg" id="pic-msg" role="status"></p>
-      <button class="btn" type="button" id="pic-save" hidden>Übernehmen</button>
-      <ol class="pic-steps" id="pic-steps">
-        <li>Bei Google suchen</li>
-        <li>Bild gedrückt halten, „Kopieren“</li>
-        <li>Zurück in Ritual: Einfügen</li>
-      </ol>
-      <div class="field field-inline">
-        <input id="pic-query" maxlength="80" aria-label="Suchwort" enterkeyhint="search">
-        <a class="btn-quiet" id="pic-search" target="_blank" rel="noopener noreferrer">Suchen</a>
-      </div>
-      <div class="pic-from">
-        <button class="btn-quiet" type="button" id="pic-paste">Einfügen</button>
-        <label class="btn-quiet" for="pic-file">Aus Fotos</label>
-        <input type="file" id="pic-file" accept="image/*" hidden>
-      </div>
-      <p class="sheet-hint">Das Bild bleibt auf diesem Gerät.</p>
-      <button class="btn-quiet danger" type="button" id="pic-remove" hidden>Bild entfernen</button>
-    </div>
-  </dialog>
-
-  <dialog class="sheet" id="sheet-status" aria-labelledby="status-title">
-    <div class="sheet-inner">
-      <div class="sheet-head">
-        <h2 class="sheet-title" id="status-title">Statusstufen</h2>
-        <button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      </div>
-      <div class="ladder-card" id="ladder-card"></div>
-      <p class="sheet-hint">Ihre Karte zählt Tage, an denen Sie <em>alle</em> Rituale erfüllt haben. Jedes einzelne Ritual sammelt zusätzlich eigene Stufen.</p>
-      <ol class="ladder" id="ladder"></ol>
-    </div>
-  </dialog>
-
-  <dialog class="sheet" id="sheet-settings" aria-labelledby="settings-title">
-    <div class="sheet-inner">
-      <div class="sheet-head">
-        <h2 class="sheet-title" id="settings-title">Einstellungen</h2>
-        <button class="icon-btn" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      </div>
-
-      <label class="field">
-        <span class="label">Anrede</span>
-        <input id="set-name" maxlength="24" autocomplete="given-name">
-      </label>
-
-      <div class="toggles">
-        <label class="toggle">
-          <span>Klang</span>
-          <input type="checkbox" id="set-sound" role="switch">
-          <span class="toggle-ui" aria-hidden="true"></span>
-        </label>
-        <label class="toggle">
-          <span>Haptik</span>
-          <input type="checkbox" id="set-haptics" role="switch">
-          <span class="toggle-ui" aria-hidden="true"></span>
-        </label>
-      </div>
-
-      <h3 class="label sheet-section">Streak</h3>
-      <p class="sheet-hint">Setzt die Tage in Folge auf Ihrer Karte und bei allen Ritualen auf null und löscht alle erledigten Tage. Ihre Rituale selbst bleiben erhalten.</p>
-      <div class="data-actions">
-        <button class="btn-quiet danger" id="reset-streak" type="button">Streak zurücksetzen</button>
-      </div>
-      <p class="sheet-hint" id="streak-msg" aria-live="polite"></p>
-
-      <h3 class="label sheet-section">Daten</h3>
-      <p class="sheet-hint">Ritual speichert alles ausschließlich auf diesem Gerät. Sichern Sie Ihre Daten, bevor Sie Browser oder Gerät wechseln.</p>
-      <div class="data-actions">
-        <button class="btn-quiet" id="export" type="button">Exportieren</button>
-        <label class="btn-quiet" for="import-file">Importieren</label>
-        <input type="file" id="import-file" accept="application/json,.json" hidden>
-        <button class="btn-quiet danger" id="reset" type="button">Alles zurücksetzen</button>
-      </div>
-      <p class="sheet-hint" id="data-msg" aria-live="polite"></p>
-    </div>
-  </dialog>
-
-  <!-- Upgrade ceremony ─────────────────────────────────────────────────── -->
-  <div class="ceremony" id="ceremony" hidden role="dialog" aria-modal="true" aria-labelledby="cer-title">
-    <div class="ceremony-flood" aria-hidden="true"></div>
-    <div class="ceremony-inner">
-      <span class="label ceremony-kicker" id="cer-kicker"></span>
-      <div class="ceremony-object" id="cer-object"></div>
-      <div class="ceremony-steps" id="cer-steps" aria-hidden="true"></div>
-      <h2 class="ceremony-title" id="cer-title"></h2>
-      <p class="ceremony-sub" id="cer-sub"></p>
-      <p class="ceremony-line" id="cer-line"></p>
-      <button class="btn" id="cer-ok" type="button"></button>
-    </div>
-  </div>
+  <main class="screen welcome" id="welcome" hidden>
+    <header class="screen-head"><h1>Was soll fertig&nbsp;werden?</h1></header>
+    <div class="rows" id="offers"></div>
+    <div class="page-foot"><button class="big-btn" id="begin" type="button">Los geht’s</button></div>
+  </main>
 
   <script type="module" src="js/main.js"></script>
 </body>

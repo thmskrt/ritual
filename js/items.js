@@ -1,8 +1,13 @@
 import { addDays } from './dates.js';
 
+// A dose is an amount with its unit: { n: 2000, unit: 'I.E.' }
+export const UNITS = ['I.E.', 'µg', 'mg', 'g', 'ml', 'Kapsel', 'Tablette', 'Tropfen', 'Sticks'];
+const MANY = { Kapsel: 'Kapseln', Tablette: 'Tabletten' };
+export const doseText = (d) => (d ? `${d.n.toLocaleString('de-DE', { maximumFractionDigits: 2, useGrouping: d.n >= 10000 })} ${d.n !== 1 && MANY[d.unit] ? MANY[d.unit] : d.unit}` : '');
+
 // ── Lists ─────────────────────────────────────────────────────────────────
 // A ritual can be a list of things taken one after the other (supplements).
-// habit.items = [{ id, name }] in the order they are taken, and
+// habit.items = [{ id, name, dose }] in the order they are taken, and
 // habit.taken = { day: [item ids] }. The day counts once all are taken.
 
 export const MAX_ITEMS = 20;

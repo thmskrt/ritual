@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { nextItem, setItem, setItems, setTaken, seedLists, splitNames, SUPPLEMENTS, takenOn } from '../js/items.js';
-import { habitShot, itemShot, waterState } from '../js/products.js';
+import { doseText, nextItem, setItem, setItems, setTaken, seedLists, splitNames, SUPPLEMENTS, takenOn } from '../js/items.js';
+import { bottles, standIn } from '../js/products.js';
 import { sanitize } from '../js/store.js';
 
 const T = '2027-01-01';
@@ -63,26 +63,26 @@ test('names can be pasted in one go', () => {
   assert.deepEqual(splitNames('Kreatin, Zink\n Magnesium ;'), ['Kreatin', 'Zink', 'Magnesium']);
 });
 
-test('each ritual finds its product', () => {
-  const water = { name: 'Wasser', icon: 'drop', goal: { target: 3, step: 0.3, unit: 'L' } };
-  assert.equal(habitShot(water), 'water');
-  assert.equal(habitShot({ name: 'Proteinziel', goal: { target: 150, step: 30, unit: 'g' } }), 'tub');
-  assert.equal(habitShot({ name: 'Training' }), 'dumbbells');
-  assert.equal(habitShot({ name: 'Miswak' }), 'miswak');
-  assert.equal(habitShot({ name: 'Minoxidil' }), 'dropper');
-  assert.equal(habitShot({ name: 'Lesen' }), null);
-  assert.deepEqual(SUPPLEMENTS.map(itemShot), ['tub', 'pills', 'pills', 'pills', 'pills', 'tub']);
+test('each task finds what stands for it', () => {
+  assert.equal(standIn({ name: 'Training' }), 'dumbbells');
+  assert.equal(standIn({ name: 'Miswak' }), 'miswak');
+  assert.equal(standIn({ name: 'Minoxidil' }), 'search');
+  assert.equal(standIn({ name: 'Proteinziel', food: true }), 'search');
+  assert.equal(standIn({ name: 'Wasser trinken', icon: 'drop' }), 'search');
+  assert.equal(standIn({ name: 'Lesen' }), 'symbol');
+  assert.equal(standIn({ name: 'Irgendwas' }), 'symbol');
 });
 
-test('the bottle empties, is replaced, and stays empty at the target', () => {
-  const h = { goal: { target: 3, step: 0.3, unit: 'L' } };
-  assert.deepEqual(waterState(h, 0), { bottle: 1, bottles: 2, level: 1, glasses: 0 });
-  const a = waterState(h, 0.6);
-  assert.equal(a.glasses, 2);
-  assert.ok(Math.abs(a.level - 0.6) < 1e-9);
-  assert.deepEqual(waterState(h, 1.5), { bottle: 2, bottles: 2, level: 1, glasses: 5 });
-  assert.deepEqual(waterState(h, 3), { bottle: 2, bottles: 2, level: 0, glasses: 10 });
-  const ml = { goal: { target: 2000, step: 250, unit: 'ml' } };
-  assert.equal(waterState(ml, 250).glasses, 1);
-  assert.equal(waterState(ml, 2000).bottle, 2);
+test('doses read naturally', () => {
+  assert.equal(doseText({ n: 2000, unit: 'I.E.' }), '2000 I.E.');
+  assert.equal(doseText({ n: 1, unit: 'Kapsel' }), '1 Kapsel');
+  assert.equal(doseText({ n: 2, unit: 'Kapsel' }), '2 Kapseln');
+  assert.equal(doseText({ n: 0.5, unit: 'ml' }), '0,5 ml');
+  assert.equal(doseText(undefined), '');
+});
+
+test('a bottle per 1.5 litres of water', () => {
+  assert.equal(bottles({ name: 'Wasser', goal: { target: 3, unit: 'L' } }), 2);
+  assert.equal(bottles({ name: 'Wasser', goal: { target: 2000, unit: 'ml' } }), 2);
+  assert.equal(bottles({ name: 'Lesen', goal: { target: 20, unit: 'Seiten' } }), 1);
 });
