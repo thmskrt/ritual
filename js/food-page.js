@@ -5,6 +5,7 @@ import { newId } from './store.js';
 import { keyed, visual, visualKey } from './view.js';
 import { celebrate, todayScore } from './today.js';
 import { findPicture } from './picture-sheet.js';
+import { photoButton } from './photo-sheet.js';
 import { feedback } from './sound.js';
 
 // ── Protein and calories ──────────────────────────────────────────────────
@@ -231,7 +232,7 @@ function searchFood(get, key) {
           paint();
         }, 350);
       });
-      body.append(h('label.search', h('span', { html: ICON.find }), input), note, results, h('p.source', 'Produktwerte: Open Food Facts'));
+      body.append(h('label.search', h('span', { html: ICON.find }), input), ...photoButton(get, key, () => closeSheet(d)), note, results, h('p.source', 'Produktwerte: Open Food Facts'));
       paint();
       return () => { clearTimeout(wait); stop?.abort(); };
     },

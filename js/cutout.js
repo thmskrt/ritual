@@ -15,14 +15,14 @@ const toBlob = (c, type, q) => new Promise((resolve, reject) => c.toBlob((b) => 
 // Safari writes no WebP; it answers with a PNG, which is fine
 const keepAlpha = (c) => toBlob(c, 'image/webp', 0.9);
 
-async function decode(blob) {
+async function decode(blob, side = SIDE) {
   const url = URL.createObjectURL(blob);
   try {
     const img = new Image();
     img.src = url;
     await img.decode();
     if (!img.naturalWidth) throw new Error('Bild');
-    const k = Math.min(1, SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
     const c = canvas(Math.max(1, Math.round(img.naturalWidth * k)), Math.max(1, Math.round(img.naturalHeight * k)));
     c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, c.width, c.height);
     return c;
@@ -30,6 +30,9 @@ async function decode(blob) {
     URL.revokeObjectURL(url);
   }
 }
+
+// a smaller JPEG of any picture the browser can open
+export const shrink = async (blob, side) => toBlob(await decode(blob, side), 'image/jpeg', 0.85);
 
 function crop(c, box) {
   const o = canvas(box.w, box.h);

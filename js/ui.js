@@ -47,6 +47,7 @@ export const ICON = {
   glass: '<svg viewBox="0 0 17 22" fill="none" aria-hidden="true"><path d="M1.300 1.300h14.400l-1.500 17.600a2 2 0 0 1-2 1.800H4.800a2 2 0 0 1-2-1.800z" stroke="currentColor" stroke-width="1.900" stroke-linejoin="round"/><path d="M3.400 7.600h10.200l-.95 10.300a1 1 0 0 1-1 .9h-6.300a1 1 0 0 1-1-.9z" fill="currentColor"/></svg>',
   minus: svg('<path d="M6.500 12h11"/>', 24, 'stroke-width="2.800"'),
   grip: svg('<path d="M5 8.500h14M5 12h14M5 15.500h14"/>', 24, 'stroke-width="1.700"'),
+  camera: svg('<path d="M4.200 8.200h2.700l1.500-2.300h7.200l1.500 2.300h2.700a1.700 1.700 0 0 1 1.700 1.700v7.700a1.700 1.700 0 0 1-1.700 1.700H4.200a1.700 1.700 0 0 1-1.700-1.700V9.900a1.700 1.700 0 0 1 1.700-1.700z"/><circle cx="12" cy="13.400" r="3.400"/>', 24, 'stroke-width="1.900"'),
   next: svg('<path d="M9.500 5.500 16 12l-6.500 6.500"/>', 24, 'stroke-width="2.200"'),
 };
 
